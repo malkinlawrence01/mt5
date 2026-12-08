@@ -22,25 +22,55 @@ export default function Layout() {
   const [selectedAccount, setSelectedAccount] = useState<Account | null>(null);
   const [instruments, setInstruments] = useState<Instrument[]>([]);
   const [selectedSymbol, setSelectedSymbol] = useState('EURUSD');
+  const [connectionError, setConnectionError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isAuthenticated) return;
+    let cancelled = false;
     connectWS();
     setAuthToken(token!);
-    accounts.list().then(({ accounts: accs }: { accounts: Account[] }) => {
-      if (accs.length && !selectedAccount) setSelectedAccount(accs[0]);
-    });
-    market.instruments().then(({ instruments: insts }: { instruments: Instrument[] }) => {
-      setInstruments(insts);
-      if (insts.length && !selectedSymbol) setSelectedSymbol(insts[0].symbol);
-    });
+    accounts.list()
+      .then(({ accounts: accs }: { accounts: Account[] }) => {
+        if (!cancelled && accs.length && !selectedAccount) setSelectedAccount(accs[0]);
+      })
+      .catch(() => {
+        if (!cancelled) setConnectionError('Unable to connect to the trading server. Please check your connection and refresh.');
+      });
+    market.instruments()
+      .then(({ instruments: insts }: { instruments: Instrument[] }) => {
+        if (!cancelled) {
+          setInstruments(insts);
+          if (insts.length && !selectedSymbol) setSelectedSymbol(insts[0].symbol);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setConnectionError('Unable to load market instruments. The trading server may be unavailable.');
+      });
+    return () => { cancelled = true; };
   }, [isAuthenticated, token, selectedAccount, selectedSymbol]);
 
-  if (!isAuthenticated) return null;
+  if (!isAuthenticated) {
+    return (
+      <div className="flex flex-col h-screen bg-[#0a0a0b] text-[#e6e6e6]">
+        <TopBar />
+        <div className="flex-1 flex items-center justify-center">
+          <div className="text-center">
+            <h2 className="text-xl font-semibold text-[#e6e6e6] mb-2">Welcome to MT5 Demo Simulator</h2>
+            <p className="text-[#8a8a8f] mb-6">Please sign in to access the trading terminal.</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col h-screen bg-[#0a0a0b] text-[#e6e6e6]">
       <TopBar />
+      {connectionError && (
+        <div className="px-4 py-2 bg-[#e5484d]/10 border border-[#e5484d]/30 text-[#e5484d] text-xs flex items-center gap-2">
+          <span>⚠</span> {connectionError}
+        </div>
+      )}
       <div className="flex flex-1 overflow-hidden">
         <aside className="w-72 flex flex-col border-r border-[#3a3a3c]">
           <MarketWatch />

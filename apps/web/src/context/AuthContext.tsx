@@ -8,7 +8,7 @@
 
 import { createContext, useContext, useState, ReactNode } from 'react';
 
-const API_BASE = import.meta.env.VITE_API_BASE ?? 'http://localhost:4000';
+const API_BASE = import.meta.env.VITE_API_BASE ?? '';
 
 export interface AuthUser {
   userId: string;

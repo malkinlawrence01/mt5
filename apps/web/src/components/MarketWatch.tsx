@@ -16,10 +16,16 @@ export default function MarketWatch() {
 
   useEffect(() => {
     if (!token) return;
+    let cancelled = false;
     market.instruments().then(({ instruments }: { instruments: Instrument[] }) => {
-      setInstruments(instruments);
-      setLoaded(true);
+      if (!cancelled) {
+        setInstruments(instruments);
+        setLoaded(true);
+      }
+    }).catch(() => {
+      if (!cancelled) setLoaded(true);
     });
+    return () => { cancelled = true; };
   }, [token]);
 
   useEffect(() => {

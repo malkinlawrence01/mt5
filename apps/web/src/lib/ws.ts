@@ -6,7 +6,13 @@
  * messages to registered subscribers.
  */
 
-const WS_URL = import.meta.env.VITE_WS_URL ?? 'ws://localhost:4001/ws';
+const WS_URL = (() => {
+  const envUrl = import.meta.env.VITE_WS_URL;
+  if (envUrl) return envUrl;
+  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const host = window.location.host;
+  return `${protocol}//${host}/ws`;
+})();
 
 type Handler = (message: any) => void;
 const handlers = new Set<Handler>();

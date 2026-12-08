@@ -4,11 +4,16 @@
  * the frontend never fakes balances or execution.
  */
 
-const API_BASE = import.meta.env.VITE_API_BASE ?? 'http://localhost:4000';
+const API_BASE = import.meta.env.VITE_API_BASE ?? '';
 
 let getToken: () => string | null = () => null;
 export function setTokenProvider(fn: () => string | null) {
   getToken = fn;
+}
+
+let isOnline = true;
+export function isBackendOnline(): boolean {
+  return isOnline;
 }
 
 function headers(): Record<string, string> {
@@ -21,7 +26,11 @@ function headers(): Record<string, string> {
 async function request<T>(input: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(`${API_BASE}${input}`, { ...init, headers: { ...headers(), ...(init.headers as object) } });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error((data as any)?.error ?? `Request failed (${res.status})`);
+  if (!res.ok) {
+    isOnline = false;
+    throw new Error((data as any)?.error ?? `Request failed (${res.status})`);
+  }
+  isOnline = true;
   return data as T;
 }
 
