@@ -1,0 +1,41 @@
+-- 004: instruments
+CREATE TABLE IF NOT EXISTS instruments (
+  id TEXT PRIMARY KEY,
+  symbol TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  category TEXT NOT NULL CHECK (category IN ('forex', 'gold', 'indices', 'crypto', 'synthetic')),
+  base_currency TEXT,
+  quote_currency TEXT,
+  description TEXT,
+  price_source TEXT NOT NULL DEFAULT 'simulated' CHECK (price_source IN ('real', 'simulated', 'disabled')),
+  provider_id TEXT,
+  price_precision INTEGER NOT NULL DEFAULT 5,
+  digits INTEGER NOT NULL DEFAULT 5,
+  tick_size REAL NOT NULL DEFAULT 0.00001,
+  tick_value REAL NOT NULL DEFAULT 1,
+  contract_size REAL NOT NULL DEFAULT 100000 CHECK (contract_size > 0),
+  min_volume REAL NOT NULL DEFAULT 0.01 CHECK (min_volume > 0),
+  max_volume REAL NOT NULL DEFAULT 100 CHECK (max_volume > 0),
+  volume_step REAL NOT NULL DEFAULT 0.01 CHECK (volume_step > 0),
+  spread REAL NOT NULL DEFAULT 10,
+  spread_points INTEGER NOT NULL DEFAULT 10,
+  commission REAL NOT NULL DEFAULT 0,
+  commission_type TEXT NOT NULL DEFAULT 'none' CHECK (commission_type IN ('per_lot', 'per_trade', 'none')),
+  long_swap REAL NOT NULL DEFAULT 0,
+  short_swap REAL NOT NULL DEFAULT 0,
+  swap_type TEXT NOT NULL DEFAULT 'points' CHECK (swap_type IN ('points', 'percent', 'none')),
+  leverage_max INTEGER NOT NULL DEFAULT 100 CHECK (leverage_max > 0),
+  is_tradeable INTEGER NOT NULL DEFAULT 1 CHECK (is_tradeable IN (0, 1)),
+  is_visible INTEGER NOT NULL DEFAULT 1 CHECK (is_visible IN (0, 1)),
+  last_bid REAL,
+  last_ask REAL,
+  last_spread REAL,
+  last_update INTEGER,
+  daily_change REAL DEFAULT 0,
+  daily_change_percent REAL DEFAULT 0,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_instruments_category ON instruments(category);
+CREATE INDEX IF NOT EXISTS idx_instruments_source ON instruments(price_source);
+CREATE INDEX IF NOT EXISTS idx_instruments_symbol ON instruments(symbol);

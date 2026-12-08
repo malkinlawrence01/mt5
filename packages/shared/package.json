@@ -1,0 +1,19 @@
+{
+  "name": "@mt5/shared",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Shared types, schemas, and constants for MT5 Demo Simulator",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "echo 'no tests for shared'"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0"
+  },
+  "tsconfig": "tsconfig.json"
+}

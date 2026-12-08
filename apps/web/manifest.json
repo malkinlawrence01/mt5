@@ -1,0 +1,10 @@
+{
+  "name": "mt5-demo-simulator",
+  "short_name": "MT5 Demo",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a0a0b",
+  "theme_color": "#0a0a0b",
+  "orientation": "portrait",
+  "icons": []
+}

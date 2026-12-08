@@ -1,0 +1,30 @@
+{
+  "name": "mt5-demo-simulator",
+  "private": true,
+  "description": "Independent MT5-style demo trading platform",
+  "version": "1.0.0",
+  "author": "MT5 Demo Simulator",
+  "license": "MIT",
+  "packageManager": "pnpm@12.14.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "pnpm --filter web dev --filter backend dev",
+    "dev:web": "pnpm --filter web dev",
+    "dev:backend": "pnpm --filter backend dev",
+    "build": "pnpm --filter web build --filter backend build",
+    "test": "pnpm --filter shared test --filter backend test --filter web test",
+    "test:unit": "pnpm --filter backend test --filter shared test",
+    "lint": "pnpm --filter web lint --filter backend lint",
+    "typecheck": "pnpm --filter web typecheck --filter backend typecheck --filter shared typecheck",
+    "migrate:create": "pnpm --filter db migrate:create",
+    "migrate:up": "pnpm --filter db migrate:up",
+    "migrate:down": "pnpm --filter db migrate:down",
+    "db:studio": "echo 'Use Supabase Studio or local Postgres UI'",
+    "postinstall": "pnpm --filter web exec playwright install --with-deps 2>/dev/null || true"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0"
+  }
+}

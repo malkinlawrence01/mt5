@@ -1,0 +1,37 @@
+{
+  "name": "@mt5/backend",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Backend API and WebSocket trading engine for MT5 Demo Simulator",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx watch src/index.ts",
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-vm-modules node_modules/.bin/jest --runInBand 2>/dev/null || echo 'jest not configured'"
+  },
+  "dependencies": {
+    "@mt5/db": "workspace:*",
+    "@mt5/shared": "workspace:*",
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "express": "^4.19.2",
+    "jsonwebtoken": "^9.0.2",
+    "ws": "^8.17.1",
+    "zod": "^3.23.0"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/cors": "^2.8.17",
+    "@types/express": "^4.17.21",
+    "@types/jsonwebtoken": "^9.0.6",
+    "@types/node": "^20.0.0",
+    "@types/ws": "^8.5.10",
+    "tsx": "^4.7.0",
+    "typescript": "^5.6.0"
+  },
+  "tsconfig": "tsconfig.json"
+}

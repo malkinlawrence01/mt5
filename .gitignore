@@ -1,0 +1,51 @@
+# Dependencies
+node_modules/
+.pnpm/
+*.lock
+
+# Build outputs
+dist/
+build/
+*.tsbuildinfo
+next/
+out/
+
+# Environment files (never commit credentials)
+.env
+.env.local
+.env.*.local
+.env.production
+.env.development
+.env.staging
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+~*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Turborepo
+.turbo/
+
+# Tauri
+src-tauri/target/
+src-tauri/target/
+
+# Capacitor
+android/
+ios/
+
+# Misc
+*.tsbuildinfo
+.vercel

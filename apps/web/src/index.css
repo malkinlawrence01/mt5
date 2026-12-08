@@ -1,0 +1,53 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --mt5-dark: #0a0a0b;
+    --mt5-panel: #171718;
+    --mt5-panel2: #1f1f20;
+    --mt5-border: #3a3a3c;
+    --mt5-text: #e6e6e6;
+    --mt5-muted: #8a8a8f;
+    --mt5-accent: #ff9d00;
+    --mt5-buy: #17b07a;
+    --mt5-sell: #e5484d;
+  }
+  html, body, #root {
+    height: 100%;
+    background: var(--mt5-dark);
+    color: var(--mt5-text);
+    font-family: Inter, system-ui, sans-serif;
+  }
+  body { margin: 0; }
+  * { box-sizing: border-box; }
+  .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+  .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+  .scrollbar-thin::-webkit-scrollbar-thumb { background: #3a3a3c; border-radius: 3px; }
+  .scrollbar-thin::-webkit-scrollbar-thumb:hover { background: #555557; }
+}
+
+@layer components {
+  .mt5-panel {
+    background: var(--mt5-panel);
+    border: 1px solid var(--mt5-border);
+  }
+  .mt5-panel2 {
+    background: var(--mt5-panel2);
+    border: 1px solid var(--mt5-border);
+  }
+  .mt5-header {
+    border-bottom: 1px solid var(--mt5-border);
+  }
+  .mt5-tab-active {
+    border-bottom: 2px solid var(--mt5-accent);
+    color: var(--mt5-accent);
+  }
+  .btn-buy { background: var(--mt5-buy); color: #000; }
+  .btn-buy:hover { background: #14c18a; }
+  .btn-sell { background: var(--mt5-sell); color: #fff; }
+  .btn-sell:hover { background: #f05358; }
+  .text-buy { color: var(--mt5-buy); }
+  .text-sell { color: var(--mt5-sell); }
+}
