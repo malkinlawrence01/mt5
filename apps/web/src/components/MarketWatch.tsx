@@ -36,7 +36,6 @@ export default function MarketWatch({ selectedSymbol, onSelectSymbol, initialTab
   }, [instruments]);
   const visibleRows = useMemo(()=>instruments.filter((i)=>i.symbol.toLowerCase().includes(query.toLowerCase()) || i.name.toLowerCase().includes(query.toLowerCase())),[instruments,query]);
   const format = (n:number|undefined,digits:number)=>n==null?'—':n.toFixed(digits);
-  const formatTime = (timestamp:number|undefined)=>timestamp?new Date(timestamp).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'}):'—';
   const toggleGroup = (key: string) => setCollapsed((current)=>current.includes(key)?current.filter((v)=>v!==key):[...current,key]);
   return <section className="flex h-full min-h-0 flex-col bg-[#1b2024] text-[#d9dfe3]">
     {!fixedTab && <div className="flex h-8 items-center gap-1 border-b border-[#343b40] px-2">
