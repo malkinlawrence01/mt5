@@ -109,17 +109,17 @@ export default function Chart({ symbol, mobile = false }: Props) {
     const chart = createChart(containerRef.current, {
       width: containerRef.current.clientWidth || 640,
       height: containerRef.current.clientHeight || 420,
-      layout: { background: { type: ColorType.Solid, color: mobile ? '#ffffff' : '#101820' }, textColor: mobile ? '#66727d' : '#b8c2ca', fontFamily: 'Arial, sans-serif', fontSize: mobile ? 10 : 11 },
-      grid: { vertLines: { color: mobile ? '#edf0f2' : '#26343e' }, horzLines: { color: mobile ? '#edf0f2' : '#26343e' } },
-      crosshair: { mode: CrosshairMode.Normal, vertLine: { color: mobile ? '#8b98a5' : '#8495a3', style: LineStyle.Dashed, labelBackgroundColor: mobile ? '#3d596f' : '#344b5d' }, horzLine: { color: mobile ? '#8b98a5' : '#8495a3', style: LineStyle.Dashed, labelBackgroundColor: mobile ? '#3d596f' : '#344b5d' } },
-      rightPriceScale: { borderColor: mobile ? '#cbd2d8' : '#46535d', scaleMargins: { top: 0.08, bottom: 0.12 } },
-      timeScale: { borderColor: mobile ? '#cbd2d8' : '#46535d', timeVisible: true, secondsVisible: false, rightOffset: 8, barSpacing: mobile ? 6 : 8 },
+      layout: { background: { type: ColorType.Solid, color: '#ffffff' }, textColor: '#66727d', fontFamily: 'Arial, sans-serif', fontSize: mobile ? 10 : 11 },
+      grid: { vertLines: { color: '#edf0f2' }, horzLines: { color: '#edf0f2' } },
+      crosshair: { mode: CrosshairMode.Normal, vertLine: { color: '#8b98a5', style: LineStyle.Dashed, labelBackgroundColor: '#3d596f' }, horzLine: { color: '#8b98a5', style: LineStyle.Dashed, labelBackgroundColor: '#3d596f' } },
+      rightPriceScale: { borderColor: '#cbd2d8', scaleMargins: { top: 0.08, bottom: 0.12 } },
+      timeScale: { borderColor: '#cbd2d8', timeVisible: true, secondsVisible: false, rightOffset: 8, barSpacing: mobile ? 6 : 8 },
       handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: true },
       handleScale: { axisPressedMouseMove: true, mouseWheel: true, pinch: true },
     });
     const candles = chart.addCandlestickSeries({
-      upColor: mobile ? '#26a69a' : '#00a45a', downColor: mobile ? '#ef5350' : '#f05259', borderUpColor: mobile ? '#26a69a' : '#00a45a', borderDownColor: mobile ? '#ef5350' : '#f05259',
-      wickUpColor: mobile ? '#26a69a' : '#00a45a', wickDownColor: mobile ? '#ef5350' : '#f05259', priceLineVisible: true, lastValueVisible: true,
+      upColor: '#26a69a', downColor: '#ef5350', borderUpColor: '#26a69a', borderDownColor: '#ef5350',
+      wickUpColor: '#26a69a', wickDownColor: '#ef5350', priceLineVisible: true, lastValueVisible: true,
     });
     const line = chart.addLineSeries({ color: '#4da3ff', lineWidth: 2, crosshairMarkerRadius: 3, priceLineVisible: true });
     line.applyOptions({ visible: false });
@@ -230,13 +230,13 @@ export default function Chart({ symbol, mobile = false }: Props) {
   }, [tool]);
 
   return (
-    <section className={['flex min-h-0 flex-1 flex-col',mobile?'bg-white text-slate-800':'bg-[#101820] text-[#dce4ea]'].join(' ')}>
-      <div className={['flex min-h-9 items-center gap-1 border-b px-2 py-1 text-[11px]',mobile?'mobile-chart-toolbar border-slate-200 bg-white':'flex-wrap border-[#384752] bg-[#1b2933]'].join(' ')}>
-        <div className={['mr-2 flex shrink-0 items-center gap-2 border-r pr-3',(mobile?'border-slate-200':'border-[#46535d]')].join(' ')}>
-          <span className={mobile?'font-semibold text-slate-800':'font-semibold text-[#f1c15a]'}>{symbol}</span>
+    <section className={['flex min-h-0 flex-1 flex-col','bg-white text-slate-800'].join(' ')}>
+      <div className={['flex min-h-9 items-center gap-1 border-b px-2 py-1 text-[11px]',mobile?'mobile-chart-toolbar border-slate-200 bg-white':'flex-wrap border-[#c6cdd3] bg-[#edf0f2]'].join(' ')}>
+        <div className={['mr-2 flex shrink-0 items-center gap-2 border-r pr-3','border-slate-200'].join(' ')}>
+          <span className={'font-semibold text-slate-800'}>{symbol}</span>
           {!mobile&&<span className="text-[10px] text-[#8a9299]">Chart</span>}
         </div>
-        {mobile ? <select aria-label="Chart timeframe" value={timeframe} onChange={event=>setTimeframe(event.target.value as Timeframe)} className="mx-1 h-7 rounded border border-slate-300 bg-white px-2 text-[11px] font-semibold text-slate-700">{TIMEFRAMES.map(tf=><option key={tf} value={tf}>{tf}</option>)}</select> : <><div className="flex shrink-0 items-center gap-0.5">{QUICK_TIMEFRAMES.map(tf=><button key={tf} onClick={()=>setTimeframe(tf)} className={['shrink-0 rounded px-2 py-1 font-semibold',timeframe===tf?'bg-[#263d4d] text-[#f0c15e]':'text-[#c2cbd2] hover:bg-[#26343e]'].join(' ')}>{tf}</button>)}</div><select aria-label="More chart timeframes" value={QUICK_TIMEFRAMES.includes(timeframe)?"__current__":timeframe} onChange={event=>{if(event.target.value!=="__current__")setTimeframe(event.target.value as Timeframe);}} className="h-6 border border-[#46535d] bg-[#1b2933] px-1 text-[10px] text-[#dce4ea]">{QUICK_TIMEFRAMES.includes(timeframe)&&<option value="__current__">{timeframe}</option>}{TIMEFRAMES.filter(tf=>!QUICK_TIMEFRAMES.includes(tf)).map(tf=><option key={tf} value={tf}>{tf}</option>)}</select></>}
+        {mobile ? <select aria-label="Chart timeframe" value={timeframe} onChange={event=>setTimeframe(event.target.value as Timeframe)} className="mx-1 h-7 rounded border border-slate-300 bg-white px-2 text-[11px] font-semibold text-slate-700">{TIMEFRAMES.map(tf=><option key={tf} value={tf}>{tf}</option>)}</select> : <><div className="flex shrink-0 items-center gap-0.5">{QUICK_TIMEFRAMES.map(tf=><button key={tf} onClick={()=>setTimeframe(tf)} className={['shrink-0 rounded px-2 py-1 font-semibold',timeframe===tf?'bg-[#d9eaff] text-[#1264b1]':'text-slate-600 hover:bg-slate-100'].join(' ')}>{tf}</button>)}</div><select aria-label="More chart timeframes" value={QUICK_TIMEFRAMES.includes(timeframe)?"__current__":timeframe} onChange={event=>{if(event.target.value!=="__current__")setTimeframe(event.target.value as Timeframe);}} className="h-6 border border-slate-300 bg-white px-1 text-[10px] text-slate-700">{QUICK_TIMEFRAMES.includes(timeframe)&&<option value="__current__">{timeframe}</option>}{TIMEFRAMES.filter(tf=>!QUICK_TIMEFRAMES.includes(tf)).map(tf=><option key={tf} value={tf}>{tf}</option>)}</select></>}
         <span className="mx-1 h-4 shrink-0 border-l border-slate-200" />
         <button onClick={() => setChartType('candles')} title="Candlesticks" className={chartType === 'candles' ? 'toolbar-active' : 'toolbar-button'}>▥</button>
         <button onClick={() => setChartType('line')} title="Line chart" className={chartType === 'line' ? 'toolbar-active' : 'toolbar-button'}>⌁</button>
@@ -257,17 +257,17 @@ export default function Chart({ symbol, mobile = false }: Props) {
           </div>}
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-3 font-mono text-[10px]">
-          {lastTick && <><span className={mobile?'text-emerald-700':'text-[#00bb70]'}>B {lastTick.bid.toFixed(priceDigits)}</span><span className={mobile?'text-rose-600':'text-[#ff6b72]'}>A {lastTick.ask.toFixed(priceDigits)}</span></>}
+          {lastTick && <><span className={'text-emerald-700'}>B {lastTick.bid.toFixed(priceDigits)}</span><span className={'text-rose-600'}>A {lastTick.ask.toFixed(priceDigits)}</span></>}
           <span className="text-slate-500">{loading ? 'Loading…' : timeframe}</span>
         </div>
       </div>
-      {message && <div className={['border-b px-3 py-1 text-[10px]',mobile?'border-slate-200 bg-blue-50 text-blue-800':'border-[#34434e] bg-[#1a2a35] text-[#e3bd69]'].join(' ')}>{message}</div>}
+      {message && <div className={['border-b px-3 py-1 text-[10px]',mobile?'border-slate-200 bg-blue-50 text-blue-800':'border-slate-200 bg-blue-50 text-blue-800'].join(' ')}>{message}</div>}
       <div className="relative min-h-[220px] flex-1">
         <div ref={containerRef} className="absolute inset-0" />
         {!loading && dataRef.current.length === 0 && <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-xs text-[#69737b]">Waiting for market data…</div>}
-        <div className={['pointer-events-none absolute left-3 top-3 z-10 font-mono text-[10px]',mobile?'text-slate-500':'text-[#9aaab5]'].join(' ')}>{symbol} · {timeframe} · {chartType === 'candles' ? 'Candlesticks' : 'Line'}</div>
+        <div className={['pointer-events-none absolute left-3 top-3 z-10 font-mono text-[10px]','text-slate-500'].join(' ')}>{symbol} · {timeframe} · {chartType === 'candles' ? 'Candlesticks' : 'Line'}</div>
       </div>
-      <div className={['flex h-6 items-center justify-between border-t px-2 text-[9px]',mobile?'border-slate-200 bg-white text-slate-500':'border-[#46535d] bg-[#1b2933] text-[#91a0aa]'].join(' ')}>
+      <div className={['flex h-6 items-center justify-between border-t px-2 text-[9px]','border-slate-200 bg-white text-slate-500'].join(' ')}>
         <span>{mobile?'Pinch to zoom · Drag to scroll':'Drag to scroll · Wheel to zoom · Click chart to place active drawing'}</span>
         <span>{lastTick ? 'Market feed active' : 'Waiting for tick'} · DEMO</span>
       </div>
