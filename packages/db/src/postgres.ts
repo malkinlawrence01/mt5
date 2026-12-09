@@ -527,7 +527,7 @@ export class PostgresDatabase implements IDatabase {
       `INSERT INTO instruments (id, symbol, name, category, price_source, price_precision, digits, tick_size, tick_value,
          contract_size, min_volume, max_volume, volume_step, spread, spread_points, commission, commission_type,
          long_swap, short_swap, swap_type, leverage_max, is_tradeable, is_visible, created_at, updated_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25)
        RETURNING *`,
       [id, input.symbol, input.name, input.category, priceSource, precision, digits, tickSize, 1,
         contractSize, minVolume, maxVolume, volumeStep, spread, spread, commission, 'none', 0, 0, 'points',

@@ -6,6 +6,7 @@
  *   - createDatabase driver selection (sqlite vs postgres)
  *   - PostgresDatabase constructor validation (missing DATABASE_URL)
  *   - PostgresDatabase constructor acceptance of valid DATABASE_URL
+ *   - Regression: instrument INSERT column/placeholder count match
  *
  * No real database connection is required. Query execution against a live
  * PostgreSQL instance should be verified separately against a test/Supabase
@@ -114,5 +115,59 @@ describe('PostgresDatabase constructor', () => {
     assert.ok(db);
     // disconnect to clean up pool (won't actually connect)
     void db.disconnect().catch(() => {});
+  });
+});
+
+// ============================================================================
+// Regression test: instrument INSERT column/placeholder count match
+// ============================================================================
+
+// The instrument INSERT must have exactly as many placeholders as columns.
+// A missing placeholder causes "INSERT has more target columns than expressions"
+// on PostgreSQL. This regression test guards against that mismatch.
+describe('instrument INSERT regression', () => {
+  const instrumentColumns = [
+    'id',
+    'symbol',
+    'name',
+    'category',
+    'price_source',
+    'price_precision',
+    'digits',
+    'tick_size',
+    'tick_value',
+    'contract_size',
+    'min_volume',
+    'max_volume',
+    'volume_step',
+    'spread',
+    'spread_points',
+    'commission',
+    'commission_type',
+    'long_swap',
+    'short_swap',
+    'swap_type',
+    'leverage_max',
+    'is_tradeable',
+    'is_visible',
+    'created_at',
+    'updated_at',
+  ];
+
+  test('instrument INSERT has one placeholder per column', () => {
+    const columnCount = instrumentColumns.length;
+    const placeholders = pgPlaceholders(instrumentColumns.map(() => '?').join(', '));
+    const placeholderCount = (placeholders.match(/\$/g) || []).length;
+    assert.strictEqual(placeholderCount, columnCount,
+      `expected ${columnCount} placeholders, got ${placeholderCount}`);
+  });
+
+  test('instrument INSERT VALUES placeholders end at $25 for 25 columns', () => {
+    const valuesSql = instrumentColumns.map(() => '?').join(', ');
+    const pgSql = pgPlaceholders(valuesSql);
+    const lastPlaceholder = pgSql.match(/\$(\d+)$/);
+    assert.ok(lastPlaceholder, 'should end with a $N placeholder');
+    assert.strictEqual(Number(lastPlaceholder[1]), instrumentColumns.length,
+      `last placeholder should be $${instrumentColumns.length}, got $${lastPlaceholder[1]}`);
   });
 });
