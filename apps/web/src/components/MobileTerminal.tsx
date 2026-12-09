@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { ChartCandlestick, Clock3, LogOut, Menu, MessageSquareText, MoreHorizontal, Plus, Search, Settings, Wallet, X, List } from 'lucide-react';
+import { ChartCandlestick, Check, Clock3, LogOut, Menu, MessageSquareText, MoreHorizontal, Pencil, Plus, Search, Settings, Wallet, X, List } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { accounts, market, trading, type Account, type Deal, type Instrument, type Order, type Position, type Tick } from '@/lib/api';
 import { onMessage, subscribe, unsubscribe } from '@/lib/ws';
@@ -20,6 +20,10 @@ export default function MobileTerminal() {
   const [account,setAccount]=useState<Account|null>(null);
   const [accountsList,setAccountsList]=useState<Account[]>([]);
   const [instruments,setInstruments]=useState<Instrument[]>([]);
+  const [allInstruments,setAllInstruments]=useState<Instrument[]>([]);
+  const [showAddSymbols,setShowAddSymbols]=useState(false);
+  const [addSearch,setAddSearch]=useState('');
+  const [quoteEditMode,setQuoteEditMode]=useState(false);
   const [ticks,setTicks]=useState<Record<string,Tick>>({});
   const [positions,setPositions]=useState<Position[]>([]);
   const [orders,setOrders]=useState<Order[]>([]);
@@ -50,7 +54,7 @@ export default function MobileTerminal() {
   useEffect(()=>{
     if(!token)return;
     let active=true;
-    market.instruments().then(({instruments:rows})=>{if(active){const visible=rows.filter(row=>row.isVisible);setInstruments(visible);if(visible.length&&!visible.some(row=>row.symbol===symbol))setSymbol(visible[0].symbol);setLoading(false);}})
+    market.instruments().then(({instruments:rows})=>{if(active){const visible=rows.filter(row=>row.isVisible);setAllInstruments(rows);setInstruments(visible);if(visible.length&&!visible.some(row=>row.symbol===symbol))setSymbol(visible[0].symbol);setLoading(false);}})
       .catch(err=>{if(active){setError(err instanceof Error?err.message:'Unable to load symbols.');setLoading(false);}});
     accounts.list().then(({accounts:rows})=>{if(active){setAccountsList(rows);setAccount(rows[0]??null);}})
       .catch(err=>{if(active)setError(err instanceof Error?err.message:'Unable to load account.');});
@@ -170,7 +174,8 @@ export default function MobileTerminal() {
       <div className="mt5-mobile-title">{tab==='trade'&&showOrder?'New Order':tab==='chart'?'Chart':tab==='messages'?'Messages':tab==='settings'?'Settings':tab==='history'?'History':'Quotes'}</div>
       <div className="mt5-mobile-actions">
         {tab==='quotes'&&<button aria-label="Search symbols" onClick={()=>setShowSearch(value=>!value)}><Search size={20}/></button>}
-        {tab==='quotes'&&<button aria-label="New order" onClick={()=>{setShowOrder(true);setTab('trade');}}><Plus size={22}/></button>}
+        {tab==='quotes'&&<button aria-label="Add symbol" onClick={()=>{setAddSearch('');setShowAddSymbols(true);}}><Plus size={22}/></button>}
+        {tab==='quotes'&&<button aria-label={quoteEditMode?'Finish editing symbols':'Edit symbols'} onClick={()=>setQuoteEditMode(value=>!value)}>{quoteEditMode?<Check size={20}/>:<Pencil size={18}/>}</button>}
         {tab==='chart'&&<button aria-label="New order" onClick={()=>{setShowOrder(true);setTab('trade');}}><Plus size={22}/></button>}
         {tab==='trade'&&!showOrder&&<button aria-label="New order" onClick={()=>setShowOrder(true)}><Plus size={22}/></button>}
         {tab==='trade'&&showOrder&&<button aria-label="Close order form" onClick={()=>setShowOrder(false)}><X size={20}/></button>}
@@ -197,12 +202,23 @@ export default function MobileTerminal() {
       {tab==='quotes'&&<section className="mobile-screen">
         <div className="mobile-screen-heading"><div><h1>Quotes</h1><p>{instruments.length} instruments</p></div><div className="mobile-heading-actions"><button aria-label="Search symbols" onClick={()=>setShowSearch(value=>!value)}><Search size={20}/></button><button aria-label="New order" onClick={()=>{setShowOrder(true);setTab('trade');}}><Plus size={21}/></button></div></div>
         {showSearch&&<input className="mobile-search" placeholder="Search symbol" value={search} onChange={e=>setSearch(e.target.value)} autoFocus/>}
+        {quoteEditMode&&<div className="mobile-edit-hint">Select a symbol to remove it from Quotes.</div>}
+        {showAddSymbols&&<div className="mt5-add-symbol-backdrop" onClick={()=>setShowAddSymbols(false)}>
+          <section className="mt5-add-symbol-panel" onClick={event=>event.stopPropagation()}>
+            <header><strong>Add Symbols</strong><button aria-label="Close add symbols" onClick={()=>setShowAddSymbols(false)}><X size={19}/></button></header>
+            <input autoFocus placeholder="Search instruments" value={addSearch} onChange={event=>setAddSearch(event.target.value)}/>
+            <div className="mt5-add-symbol-list">
+              {allInstruments.filter(item=>!instruments.some(active=>active.symbol===item.symbol)&&(!addSearch.trim()||item.symbol.toLowerCase().includes(addSearch.toLowerCase())||item.name.toLowerCase().includes(addSearch.toLowerCase()))).map(item=><button key={item.symbol} onClick={()=>{setInstruments(current=>[...current,item]);setSearch('');setShowAddSymbols(false);}}><span><b>{item.symbol}</b><small>{item.name}</small></span><Plus size={18}/></button>)}
+              {!allInstruments.some(item=>!instruments.some(active=>active.symbol===item.symbol)&&(!addSearch.trim()||item.symbol.toLowerCase().includes(addSearch.toLowerCase())||item.name.toLowerCase().includes(addSearch.toLowerCase())))&&<p>No more matching symbols.</p>}
+            </div>
+          </section>
+        </div>}
         <div className="mobile-quote-columns"><span>Symbol</span><span>Bid</span><span>Ask</span></div>
         <div className="mobile-quote-list">
           {loading?<div className="mobile-empty">Loading symbols…</div>:visibleInstruments.map(item=>{
             const tick=ticks[item.symbol];const bid=tick?.bid??item.lastBid;const ask=tick?.ask??item.lastAsk;const change=item.dailyChangePercent??0;
-            return <button key={item.symbol} className="mobile-quote-row" onClick={()=>{setSymbol(item.symbol);setTab('chart');}}>
-              <div className="mobile-quote-symbol"><strong>{item.symbol}</strong><small>{item.name}</small><em className={change>=0?'positive':'negative'}>{change>=0?'+':''}{change.toFixed(2)}%</em></div>
+            return <button key={item.symbol} className={['mobile-quote-row',quoteEditMode?'editing':''].join(' ')} onClick={()=>{if(quoteEditMode){setInstruments(current=>current.filter(row=>row.symbol!==item.symbol));}else{setSymbol(item.symbol);setTab('chart');}}}>
+              <div className="mobile-quote-symbol">{quoteEditMode&&<span className="mobile-quote-remove"><X size={13}/></span>}<strong>{item.symbol}</strong><small>{item.name}</small><em className={change>=0?'positive':'negative'}>{change>=0?'+':''}{change.toFixed(2)}%</em></div>
               <b className="mobile-quote-bid">{bid==null?'—':bid.toFixed(item.digits)}</b><b className="mobile-quote-ask">{ask==null?'—':ask.toFixed(item.digits)}</b>
             </button>;
           })}
@@ -231,7 +247,7 @@ export default function MobileTerminal() {
           </form>
         </div>:<>
           <div className="mobile-screen-heading"><div><h1>Trade</h1><p>{account?.login??'No account'} · {account?.server??'Demo server'}</p></div><button className="mobile-order-action" onClick={()=>setShowOrder(true)}><Plus size={18}/> New Order</button></div>
-          <div className="mobile-balance-card"><div><small>Balance</small><strong>{formatMoney(account?.balance??0,account?.currency??'USD')}</strong></div><div><small>Equity</small><strong>{formatMoney(account?.equity??0,account?.currency??'USD')}</strong></div><div><small>Margin</small><strong>{formatMoney(account?.usedMargin??0,account?.currency??'USD')}</strong></div></div>
+          <div className="mobile-balance-card"><div><small>Balance</small><strong>{formatMoney(account?.balance??0,account?.currency??'USD')}</strong></div><div><small>Equity</small><strong>{formatMoney(account?.equity??0,account?.currency??'USD')}</strong></div><div><small>Margin</small><strong>{formatMoney(account?.usedMargin??0,account?.currency??'USD')}</strong></div><div><small>Free margin</small><strong>{formatMoney(account?.freeMargin??0,account?.currency??'USD')}</strong></div><div><small>Margin level</small><strong>{account?.marginLevel==null?'—':account.marginLevel.toFixed(2)+'%'}</strong></div></div>
           <div className="mobile-section-label">POSITIONS ({positions.length})</div>
           {positions.length===0?<div className="mobile-empty-state"><Wallet size={28}/><strong>No open positions</strong><span>Your active trades will appear here.</span><button onClick={()=>setShowOrder(true)}>Place an order</button></div>:positions.map(position=><article className="mobile-position-card" key={position.id}>
             <div className="mobile-position-top"><div><strong>{position.symbol}</strong><span className={position.direction==='buy'?'positive':'negative'}>{position.direction.toUpperCase()} {position.volume}</span></div><b className={position.profit>=0?'positive':'negative'}>{position.profit>=0?'+':''}{formatMoney(position.profit,account?.currency??'USD')}</b></div>
