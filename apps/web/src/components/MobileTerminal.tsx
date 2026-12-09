@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { ChartCandlestick, Check, Clock3, LogOut, Menu, MessageSquareText, MoreHorizontal, Pencil, Plus, Search, Settings, Wallet, X, List } from 'lucide-react';
+import { ArrowDownUp, ChartCandlestick, Check, Clock3, LogOut, Menu, MessageSquareText, MoreHorizontal, Pencil, Plus, Settings, Wallet, X } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { accounts, market, trading, type Account, type Deal, type Instrument, type Order, type Position, type Tick } from '@/lib/api';
 import { onMessage, subscribe, unsubscribe } from '@/lib/ws';
@@ -8,7 +8,7 @@ import Chart from './Chart';
 type MobileTab = 'quotes'|'chart'|'trade'|'history'|'messages'|'settings';
 type Execution = 'market'|'buy_limit'|'sell_limit'|'buy_stop'|'sell_stop';
 const NAV: { id: MobileTab; label: string; Icon: typeof ChartCandlestick }[] = [
-  {id:'quotes',label:'Quotes',Icon:List},{id:'chart',label:'Charts',Icon:ChartCandlestick},{id:'trade',label:'Trade',Icon:Wallet},{id:'history',label:'History',Icon:Clock3},{id:'messages',label:'Messages',Icon:MessageSquareText},
+  {id:'quotes',label:'Quotes',Icon:ArrowDownUp},{id:'chart',label:'Charts',Icon:ChartCandlestick},{id:'trade',label:'Trade',Icon:Wallet},{id:'history',label:'History',Icon:Clock3},{id:'messages',label:'Messages',Icon:MessageSquareText},
 ];
 const formatMoney=(value:number,currency:string)=>new Intl.NumberFormat('en-US',{style:'currency',currency,minimumFractionDigits:2,maximumFractionDigits:2}).format(value||0);
 const formatTime=(value:number)=>value?new Date(value).toLocaleString(): '—';
@@ -34,7 +34,6 @@ export default function MobileTerminal() {
   const [deals,setDeals]=useState<Deal[]>([]);
   const [symbol,setSymbol]=useState('EURUSD');
   const [search,setSearch]=useState('');
-  const [showSearch,setShowSearch]=useState(false);
   const [showOrder,setShowOrder]=useState(false);
   const [execution,setExecution]=useState<Execution>('market');
   const [direction,setDirection]=useState<'buy'|'sell'>('buy');
@@ -173,7 +172,6 @@ export default function MobileTerminal() {
       <button className="mt5-mobile-menu" aria-label="Open navigation" onClick={()=>setDrawerOpen(true)}><Menu size={22}/></button>
       <div className="mt5-mobile-title">{tab==='trade'&&showOrder?'New Order':tab==='chart'?'Chart':tab==='messages'?'Messages':tab==='settings'?'Settings':tab==='history'?'History':'Quotes'}</div>
       <div className="mt5-mobile-actions">
-        {tab==='quotes'&&<button aria-label="Search symbols" onClick={()=>setShowSearch(value=>!value)}><Search size={20}/></button>}
         {tab==='quotes'&&<button aria-label="Add symbol" onClick={()=>{setAddSearch('');setShowAddSymbols(true);}}><Plus size={22}/></button>}
         {tab==='quotes'&&<button aria-label={quoteEditMode?'Finish editing symbols':'Edit symbols'} onClick={()=>setQuoteEditMode(value=>!value)}>{quoteEditMode?<Check size={20}/>:<Pencil size={18}/>}</button>}
         {tab==='chart'&&<button aria-label="New order" onClick={()=>{setShowOrder(true);setTab('trade');}}><Plus size={22}/></button>}
@@ -200,8 +198,7 @@ export default function MobileTerminal() {
 
     <main className="mobile-content">
       {tab==='quotes'&&<section className="mobile-screen">
-        <div className="mobile-screen-heading"><div><h1>Quotes</h1><p>{instruments.length} instruments</p></div><div className="mobile-heading-actions"><button aria-label="Search symbols" onClick={()=>setShowSearch(value=>!value)}><Search size={20}/></button><button aria-label="New order" onClick={()=>{setShowOrder(true);setTab('trade');}}><Plus size={21}/></button></div></div>
-        {showSearch&&<input className="mobile-search" placeholder="Search symbol" value={search} onChange={e=>setSearch(e.target.value)} autoFocus/>}
+        <div className="mobile-screen-heading"><div><h1>Quotes</h1><p>{instruments.length} instruments</p></div><div className="mobile-heading-actions"><button aria-label="New order" onClick={()=>{setShowOrder(true);setTab('trade');}}><Plus size={21}/></button></div></div>
         {quoteEditMode&&<div className="mobile-edit-hint">Select a symbol to remove it from Quotes.</div>}
         {showAddSymbols&&<div className="mt5-add-symbol-backdrop" onClick={()=>setShowAddSymbols(false)}>
           <section className="mt5-add-symbol-panel" onClick={event=>event.stopPropagation()}>
