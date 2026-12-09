@@ -11,7 +11,7 @@ export default function MarketWatch({ selectedSymbol, onSelectSymbol, initialTab
   const [instruments, setInstruments] = useState<Instrument[]>([]);
   const [ticks, setTicks] = useState<Record<string, Tick>>({});
   const [query, setQuery] = useState('');
-  const [collapsed, setCollapsed] = useState<string[]>([]);
+  const [collapsed, setCollapsed] = useState<string[]>(['accounts','subscriptions','indicators','expert advisors','scripts','services','market','vps']);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   useEffect(() => {
@@ -53,10 +53,12 @@ export default function MarketWatch({ selectedSymbol, onSelectSymbol, initialTab
       </div>}
       <div className="flex h-6 items-center justify-between border-t border-[#c5ccd2] px-2 text-[9px] text-[#66737c]"><span>Symbols: {instruments.length} · Showing {visibleRows.length}</span><span>{ticks && Object.keys(ticks).length} quotes</span></div>
     </> : <div className="min-h-0 flex-1 overflow-auto p-2 text-[11px]">
-      <div className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-[#83909a]">Accounts</div><div className="tree-row">▾ <span className="text-[#d3a24d]">Demo Account</span></div>
-      <div className="tree-row pl-6">▸ Accounts</div><div className="tree-row pl-6">▸ Indicators</div><div className="tree-row pl-6">▸ Expert Advisors</div><div className="tree-row pl-6">▸ Scripts</div>
-      <div className="mb-2 mt-5 text-[10px] font-semibold uppercase tracking-widest text-[#83909a]">Market</div>{GROUPS.map((group)=><div key={group.key} className="tree-row cursor-pointer" onClick={()=>setQuery(group.key)}>▸ {group.label}</div>)}
-      <p className="mt-4 border-t border-[#333b40] pt-3 text-[9px] leading-relaxed text-[#75818a]">Navigator shortcuts · Drag indicators and symbols to the chart when supported by the connected terminal.</p>
+      <div className="tree-row"><span className="font-semibold text-[#d3a24d]">▾ MetaTrader 5</span></div>
+      {['Accounts','Subscriptions','Indicators','Expert Advisors','Scripts','Services','Market','VPS'].map((label)=>{const key=label.toLowerCase();const open=!collapsed.includes(key);return <div key={key}>
+        <button className="tree-row w-full pl-4 text-left" onClick={()=>toggleGroup(key)}><span>{open?'▾':'▸'}</span> {label}</button>
+        {open&&label==='Accounts'&&<div className="tree-row pl-8 text-[#56636d]">Demo Account</div>}
+        {open&&label==='Market'&&GROUPS.map((group)=><button key={group.key} className="tree-row w-full pl-8 text-left" onClick={()=>setQuery(group.key)}>▸ {group.label}</button>)}
+      </div>;})}
     </div>}
   </section>;
 }
