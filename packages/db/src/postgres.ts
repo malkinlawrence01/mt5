@@ -376,10 +376,10 @@ export class PostgresDatabase implements IDatabase {
     if (patch.fullName !== undefined) { sets.push('full_name = ?'); params.push(patch.fullName); }
     if (patch.isActive !== undefined) { sets.push('is_active = ?'); params.push(patch.isActive ? 1 : 0); }
     if (patch.role !== undefined) { sets.push('role = ?'); params.push(patch.role); }
-    if (sets.length === 0) return this.getUserById(id);
+    if (sets.length === 0) return (await this.getUserById(id))!;
     sets.push('updated_at = ?'); params.push(NOW(), id);
     await this.query(`UPDATE users SET ${sets.join(', ')} WHERE id = ?`, params);
-    return this.getUserById(id);
+    return (await this.getUserById(id))!;
   }
 
   async getProfile(userId: string): Promise<Profile | null> {
