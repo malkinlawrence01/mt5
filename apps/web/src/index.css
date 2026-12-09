@@ -394,3 +394,10 @@
 .mobile-quote-symbol.editing{position:relative;padding-left:24px}
 .mobile-quote-symbol.editing .mobile-quote-remove{position:absolute;top:1px;left:0;margin:0}
 .mobile-quote-symbol small:nth-of-type(2){color:#929da5;font-size:9px}
+
+.mobile-quote-row{min-height:62px;padding:6px 11px}
+.mobile-quote-symbol{gap:2px}
+.mobile-quote-symbol strong{font-size:13px}
+.mobile-quote-symbol small{font-size:9px}
+.mobile-quote-symbol small:nth-of-type(2){font-size:8px}
+.mobile-quote-bid,.mobile-quote-ask{font-size:13px}
