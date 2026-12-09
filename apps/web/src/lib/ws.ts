@@ -20,7 +20,7 @@ let token = '';
 let subscribed = new Set<string>();
 let reconnectTimer: number | null = null;
 let manuallyClosed = false;
-export function onMessage(handler: Handler) { handlers.add(handler); return () => handlers.delete(handler); }
+export function onMessage(handler: Handler): () => void { handlers.add(handler); return () => { handlers.delete(handler); }; }
 function send(payload: unknown) { if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(payload)); }
 export function setAuthToken(value: string) { token = value; if (ws?.readyState === WebSocket.OPEN) send({ type: 'auth', token }); }
 export function subscribe(symbols: string[]) {

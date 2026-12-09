@@ -3,7 +3,7 @@ import {
   createChart, ColorType, CrosshairMode, LineStyle,
   type IChartApi, type ISeriesApi, type UTCTimestamp, type MouseEventParams,
 } from 'lightweight-charts';
-import { market } from '@/lib/api';
+import { market, type Candle } from '@/lib/api';
 import { onMessage, subscribe, unsubscribe } from '@/lib/ws';
 
 type Timeframe = 'M1' | 'M5' | 'M15' | 'M30' | 'H1' | 'H4' | 'D1' | 'W1' | 'MN1';
