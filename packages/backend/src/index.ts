@@ -34,9 +34,11 @@ async function main() {
   const tickSnapshot = new Map<string, Tick>();
 
   let marketWork: Promise<void> = Promise.resolve();
+  let shuttingDown = false;
   const marketEngine = new MarketEngine({
     db,
     onTick: (tick: Tick) => {
+      if (shuttingDown) return;
       tickSnapshot.set(tick.symbol, tick);
       wsServer.publishTick(tick);
       // Serialize financial mutations so concurrent symbol ticks cannot race
@@ -104,9 +106,14 @@ async function main() {
 
   // stop hooks
   process.on('SIGTERM', async () => {
+    if (shuttingDown) return;
+    shuttingDown = true;
     await marketEngine.stopAll();
-    await db.disconnect();
+    // A tick may already have queued account and position updates. Let that
+    // work finish before ending the PostgreSQL pool during a rolling deploy.
+    await marketWork;
     httpServer.close();
+    await db.disconnect();
     process.exit(0);
   });
 }
