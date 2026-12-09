@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { market, type Instrument, type Tick } from '@/lib/api';
 import { onMessage, subscribe, unsubscribe } from '@/lib/ws';
-import { CandlestickChart, ChevronRight, Compass, Search } from 'lucide-react';
+import { CandlestickChart, Compass, Search } from 'lucide-react';
 interface Props { selectedSymbol?: string; onSelectSymbol?: (symbol: string) => void; initialTab?: 'watch'|'navigator'; fixedTab?: boolean; }
 const GROUPS = [{ key: 'forex', label: 'Forex' }, { key: 'gold', label: 'Metals' }, { key: 'indices', label: 'Indices' }, { key: 'crypto', label: 'Crypto' }, { key: 'synthetic', label: 'Synthetic' }];
 export default function MarketWatch({ selectedSymbol, onSelectSymbol, initialTab = 'watch', fixedTab = false }: Props) {
