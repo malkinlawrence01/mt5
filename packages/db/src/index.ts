@@ -6,25 +6,23 @@
  * factory that selects the driver via the DB_DRIVER environment variable
  * (sqlite | postgres).
  *
- * A PostgreSQL/Supabase adapter is not bundled because no credentials are
- * present in this environment; it can be added by implementing the same
- * `Database` interface.
+ * The PostgreSQL/Supabase adapter is implemented in postgres.ts and is
+ * selected when DB_DRIVER=postgres or DB_DRIVER=postgresql.
  */
 
 export type { Database, IDatabase } from './database.js';
 export { SQLiteDatabase } from './sqlite.js';
+export { PostgresDatabase } from './postgres.js';
 
 import { SQLiteDatabase } from './sqlite.js';
+import { PostgresDatabase } from './postgres.js';
 import type { Database as IDatabase } from './database.js';
 
 export function createDatabase(dbPath?: string): IDatabase {
   const driver = (process.env.DB_DRIVER || 'sqlite').toLowerCase();
 
   if (driver === 'postgres' || driver === 'postgresql') {
-    throw new Error(
-      'postgres driver requested but @mt5/db postgres adapter is not implemented. ' +
-        'Set DB_DRIVER=sqlite or implement a postgres adapter against the Database interface.',
-    );
+    return new PostgresDatabase(dbPath);
   }
 
   const resolvedPath = dbPath || process.env.DB_PATH || './data/mt5-demo.sqlite';
