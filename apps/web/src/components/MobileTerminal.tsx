@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Activity, ChartCandlestick, Clock3, LogOut, MoreHorizontal, Plus, Search, Settings, Wallet, X } from 'lucide-react';
+import { ChartCandlestick, Clock3, LogOut, Menu, MessageSquareText, Plus, Search, Settings, Wallet, X } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { accounts, market, trading, type Account, type Deal, type Instrument, type Order, type Position, type Tick } from '@/lib/api';
 import { onMessage, subscribe, unsubscribe } from '@/lib/ws';
@@ -16,6 +16,7 @@ const formatTime=(value:number)=>value?new Date(value).toLocaleString(): '—';
 export default function MobileTerminal() {
   const {user,token,isAuthenticated,login,logout}=useAuth();
   const [tab,setTab]=useState<MobileTab>('quotes');
+  const [drawerOpen,setDrawerOpen]=useState(false);
   const [account,setAccount]=useState<Account|null>(null);
   const [accountsList,setAccountsList]=useState<Account[]>([]);
   const [instruments,setInstruments]=useState<Instrument[]>([]);
@@ -164,21 +165,37 @@ export default function MobileTerminal() {
   }
 
   return <div className="mobile-terminal">
-    <header className="mobile-topbar">
-      <div className="mobile-brand"><div className="mobile-brand-mark">M</div><div className="mobile-brand-title"><strong>MetaTrader 5</strong><small>{account?.server??'Demo account'}</small></div></div>
-      <div className="mobile-top-actions">
-        {accountsList.length>1&&<select aria-label="Trading account" value={account?.id??''} onChange={e=>setAccount(accountsList.find(item=>item.id===e.target.value)??null)}>{accountsList.map(item=><option key={item.id} value={item.id}>{item.login}</option>)}</select>}
-        <button aria-label="New order" onClick={()=>{setShowOrder(true);setTab('trade');}}><Plus size={22}/></button>
+    <header className="mt5-mobile-header">
+      <button className="mt5-mobile-menu" aria-label="Open navigation" onClick={()=>setDrawerOpen(true)}><Menu size={22}/></button>
+      <div className="mt5-mobile-title">{tab==='trade'&&showOrder?'New Order':tab==='chart'?'Chart':tab==='messages'?'Messages':tab==='settings'?'Settings':tab==='history'?'History':'Quotes'}</div>
+      <div className="mt5-mobile-actions">
+        {tab==='quotes'&&<button aria-label="Search symbols" onClick={()=>setShowSearch(value=>!value)}><Search size={20}/></button>}
+        {tab==='quotes'&&<button aria-label="New order" onClick={()=>{setShowOrder(true);setTab('trade');}}><Plus size={22}/></button>}
+        {tab==='chart'&&<button aria-label="New order" onClick={()=>{setShowOrder(true);setTab('trade');}}><Plus size={22}/></button>}
+        {tab==='trade'&&!showOrder&&<button aria-label="New order" onClick={()=>setShowOrder(true)}><Plus size={22}/></button>}
+        {tab==='trade'&&showOrder&&<button aria-label="Close order form" onClick={()=>setShowOrder(false)}><X size={20}/></button>}
+        {tab==='history'&&<button aria-label="Refresh history" onClick={()=>{if(account)trading.deals(account.id).then(({data})=>setDeals(data||[])).catch(err=>setError(err instanceof Error?err.message:'Unable to refresh history.'));}}><span className="mt5-mobile-refresh">↻</span></button>}
       </div>
     </header>
-
-    {account&&<div className="mobile-account-strip"><span>Balance <b>{formatMoney(account.balance,account.currency)}</b></span><span>Equity <b>{formatMoney(account.equity,account.currency)}</b></span><span>Free margin <b>{formatMoney(account.freeMargin,account.currency)}</b></span></div>}
+    {drawerOpen&&<div className="mt5-mobile-drawer-backdrop" onClick={()=>setDrawerOpen(false)}>
+      <aside className="mt5-mobile-drawer" onClick={event=>event.stopPropagation()}>
+        <div className="mt5-mobile-drawer-account">
+          <div className="mt5-mobile-drawer-avatar">{(user?.email??'M').slice(0,1).toUpperCase()}</div>
+          <div><strong>{account?.name??user?.email??'Trading account'}</strong><small>{account?.login??'No account'} · {account?.server??'Demo server'}</small></div>
+        </div>
+        {accountsList.length>1&&<label className="mt5-mobile-account-picker">Account<select value={account?.id??''} onChange={event=>setAccount(accountsList.find(item=>item.id===event.target.value)??null)}>{accountsList.map(item=><option key={item.id} value={item.id}>{item.login} · {item.currency}</option>)}</select></label>}
+        <button onClick={()=>{setTab('settings');setShowOrder(false);setDrawerOpen(false);}}><Settings size={18}/> Settings</button>
+        <button onClick={()=>{setTab('messages');setDrawerOpen(false);}}><MessageSquareText size={18}/> Messages</button>
+        <div className="mt5-mobile-drawer-divider"/>
+        <button className="mt5-mobile-logout" onClick={logout}><LogOut size={18}/> Log out</button>
+      </aside>
+    </div>}
     {error&&<div className="mobile-error-banner" role="alert">{error}<button onClick={()=>setError('')} aria-label="Dismiss error"><X size={14}/></button></div>}
     {notice&&<div className="mobile-notice" role="status">{notice}<button onClick={()=>setNotice('')} aria-label="Dismiss message"><X size={14}/></button></div>}
 
     <main className="mobile-content">
       {tab==='quotes'&&<section className="mobile-screen">
-        <div className="mobile-screen-heading"><div><h1>Quotes</h1><p>{instruments.length} instruments</p></div><div className="mobile-heading-actions"><button aria-label="Search symbols" onClick={()=>setShowSearch(value=>!value)}><Search size={20}/></button><button aria-label="Add order" onClick={()=>{setShowOrder(true);setTab('trade');}}><Plus size={21}/></button></div></div>
+        <div className="mobile-screen-heading"><div><h1>Quotes</h1><p>{instruments.length} instruments</p></div><div className="mobile-heading-actions"><button aria-label="Search symbols" onClick={()=>setShowSearch(value=>!value)}><Search size={20}/></button><button aria-label="New order" onClick={()=>{setShowOrder(true);setTab('trade');}}><Plus size={21}/></button></div></div>
         {showSearch&&<input className="mobile-search" placeholder="Search symbol" value={search} onChange={e=>setSearch(e.target.value)} autoFocus/>}
         <div className="mobile-quote-columns"><span>Symbol</span><span>Bid</span><span>Ask</span></div>
         <div className="mobile-quote-list">
@@ -232,6 +249,8 @@ export default function MobileTerminal() {
         {deals.length===0?<div className="mobile-empty-state"><Clock3 size={28}/><strong>No trading history</strong><span>Closed deals will appear here.</span></div>:deals.map(deal=><article className="mobile-history-card" key={deal.id}><div><strong>{deal.symbol}</strong><span className={deal.direction==='buy'?'positive':'negative'}>{deal.direction.toUpperCase()} · {deal.volume} lots</span></div><b className={deal.profit>=0?'positive':'negative'}>{deal.profit>=0?'+':''}{formatMoney(deal.profit,account?.currency??'USD')}</b><small>{formatTime(deal.closedAt??deal.openedAt)} · {deal.entryPrice} → {deal.exitPrice??'—'}</small></article>)}
       </section>}
 
+      {tab==='messages'&&<section className="mobile-screen"><div className="mobile-empty-state"><MessageSquareText size={28}/><strong>No messages yet</strong><span>Trading notifications and platform messages will appear here.</span></div></section>}
+
       {tab==='settings'&&<section className="mobile-screen">
         <div className="mobile-screen-heading"><div><h1>Settings</h1><p>Account and platform</p></div></div>
         <div className="mobile-settings-card"><div className="mobile-avatar">{(user?.email??'M').slice(0,1).toUpperCase()}</div><div><strong>{account?.name??user?.email??'Demo account'}</strong><small>{account?.login??'No account'} · {account?.server??'Demo server'}</small></div></div>
@@ -242,7 +261,7 @@ export default function MobileTerminal() {
     </main>
 
     <nav className="mobile-bottom-nav" aria-label="Main navigation">
-      {NAV.map(({id,label,Icon})=><button key={id} onClick={()=>{setTab(id);if(id!=='trade')setShowOrder(false);}} className={tab===id?'active':''} aria-current={tab===id?'page':undefined}><Icon size={21} strokeWidth={tab===id?2.4:1.8}/><span>{label}</span></button>)}
+      {NAV.map(({id,label,Icon})=><button key={id} onClick={()=>{setTab(id);setDrawerOpen(false);if(id!=='trade')setShowOrder(false);}} className={tab===id?'active':''} aria-current={tab===id?'page':undefined}><Icon size={21} strokeWidth={tab===id?2.4:1.8}/><span>{label}</span></button>)}
     </nav>
   </div>;
 }
