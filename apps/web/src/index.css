@@ -401,3 +401,37 @@
 .mobile-quote-symbol small{font-size:9px}
 .mobile-quote-symbol small:nth-of-type(2){font-size:8px}
 .mobile-quote-bid,.mobile-quote-ask{font-size:13px}
+
+
+/* Restore the standard MT5 Windows terminal's light chart workspace */
+.desktop-chart-workspace>section{background:#fff!important;border-color:#92999f!important;color:#202a32!important}
+.desktop-chart-workspace>section .bg-white{background:#fff!important}
+.desktop-chart-workspace>section .text-slate-800{color:#25313a!important}
+.desktop-chart-workspace>section .text-slate-500{color:#6b7780!important}
+.desktop-chart-workspace>section .border-slate-200{border-color:#cbd2d8!important}
+.desktop-chart-workspace>section .border-slate-300{border-color:#bfc8cf!important}
+.desktop-chart-workspace>section .toolbar-button{color:#35414a!important;border:1px solid transparent!important;background:transparent!important}
+.desktop-chart-workspace>section .toolbar-button:hover{background:#e2eaf1!important;border-color:#aebdca!important;color:#174e7b!important}
+.desktop-chart-workspace>section .toolbar-active{background:#d8e8f6!important;border:1px solid #8db0ce!important;color:#145687!important}
+.desktop-chart-workspace>section .bg-\[\#1b2933\]{background:#edf0f2!important;color:#303d46!important}
+.desktop-chart-workspace>section .text-\[\#f1c15a\]{color:#25313a!important}
+.desktop-chart-workspace>section .text-\[\#c2cbd2\]{color:#4b5861!important}
+.desktop-chart-workspace>section .text-\[\#c4d0d8\]{color:#35414a!important}
+.desktop-chart-workspace>section .text-\[\#dce4ea\]{color:#35414a!important}
+.desktop-chart-workspace>section .border-\[\#46535d\]{border-color:#cbd2d8!important}
+.desktop-chart-workspace>section .text-\[\#91a0aa\]{color:#66737c!important}
+.desktop-chart-workspace>section .text-\[\#9aaab5\]{color:#697780!important}
+.desktop-chart-workspace>section .bg-\[\#1a2a35\]{background:#eef5fb!important}
+.desktop-chart-workspace>section .text-\[\#e3bd69\]{color:#8b671f!important}
+.desktop-chart-workspace>section .dropdown-item{color:#293741!important}
+.desktop-chart-workspace>section .dropdown-item:hover{background:#e1edf7!important}
+.desktop-chart-workspace>section .relative>div{background:#fff!important}
+.desktop-dock-panel .tree-row{display:flex;align-items:center;gap:5px;padding:4px 6px;color:#26323a;font-size:11px;line-height:1.25}
+.desktop-dock-panel .tree-row:hover{background:#e7eef5}
+.desktop-dock-panel>section>div:first-child input{font-size:10px}
+.desktop-dock-panel table{font-size:10px}
+.desktop-dock-panel th{white-space:nowrap}
+.desktop-dock-panel td{white-space:nowrap}
+.desktop-dock-panel tbody tr{height:33px}
+.desktop-dock-panel tbody tr td:first-child{font-weight:600}
+.desktop-dock-panel .bg-\[\#e8ecef\]{background:#e8ecef!important}
