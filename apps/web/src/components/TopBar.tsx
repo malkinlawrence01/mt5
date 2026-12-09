@@ -14,23 +14,22 @@ export default function TopBar() {
     else { setEmail(''); setPassword(''); }
     setConnecting(false);
   };
-  return <header className="flex min-h-11 items-center justify-between gap-2 border-b border-[#343a40] bg-[#202428] px-3 text-[#e4e8eb]">
-    <div className="flex items-center gap-2 whitespace-nowrap">
-      <div className="flex h-7 w-7 items-center justify-center rounded bg-[#c88720] text-sm font-black text-[#16191c]">M</div>
-      <div className="leading-tight"><div className="text-[12px] font-bold tracking-wide">MetaTrader 5</div><div className="text-[9px] text-[#8a959e]">CLASSIC TERMINAL · DEMO SERVER</div></div>
-      <span className="ml-1 rounded border border-[#5d6870] px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-[#d8a64d]">DEMO</span>
+  return <header className="desktop-titlebar">
+    <div className="desktop-titlebar-left">
+      <div className="desktop-app-icon">5</div>
+      <div className="desktop-titlebar-name">MetaTrader 5</div>
     </div>
-    <div className="flex min-w-0 items-center gap-2">
+    <div className="desktop-titlebar-right">
       {isAuthenticated ? <>
-        <div className="hidden items-center gap-2 text-[10px] text-[#aab3ba] md:flex"><span className="max-w-44 truncate">{user?.email}</span><span className="text-[#d6a34b]">{user?.role?.toUpperCase()}</span></div>
-        <span className="hidden items-center gap-1 text-[9px] text-[#8fa69d] sm:flex"><Signal size={12}/> Demo server</span>
-        <button onClick={logout} className="flex items-center gap-1 rounded border border-[#41484e] px-2 py-1 text-[10px] hover:bg-[#343b41]"><LogOut size={12}/> Logout</button>
-      </> : <form onSubmit={handleLogin} className="flex items-center gap-1.5">
-        <input aria-label="Email" autoComplete="username" className="w-28 rounded border border-[#495159] bg-[#15191c] px-2 py-1.5 text-[10px] outline-none focus:border-[#d39a38] sm:w-36" placeholder="Email" value={email} onChange={(e)=>setEmail(e.target.value)}/>
-        <input aria-label="Password" type="password" autoComplete="current-password" className="w-24 rounded border border-[#495159] bg-[#15191c] px-2 py-1.5 text-[10px] outline-none focus:border-[#d39a38] sm:w-32" placeholder="Password" value={password} onChange={(e)=>setPassword(e.target.value)}/>
-        <button disabled={connecting} className="rounded bg-[#c98d2f] px-3 py-1.5 text-[10px] font-bold text-[#15191c] hover:bg-[#e3a93d] disabled:opacity-50">{connecting?'Signing in…':'Sign in'}</button>
+        <span className="desktop-titlebar-user">{user?.email}</span>
+        <span className="desktop-titlebar-role">{user?.role?.toUpperCase()}</span>
+        <button onClick={logout} className="desktop-titlebar-logout"><LogOut size={12}/> Log out</button>
+      </> : <form onSubmit={handleLogin} className="desktop-titlebar-login">
+        <input aria-label="Email" autoComplete="username" placeholder="Email" value={email} onChange={event=>setEmail(event.target.value)}/>
+        <input aria-label="Password" type="password" autoComplete="current-password" placeholder="Password" value={password} onChange={event=>setPassword(event.target.value)}/>
+        <button disabled={connecting}>{connecting?'Connecting…':'Connect'}</button>
       </form>}
     </div>
-    {error && <div role="alert" className="absolute right-3 top-12 z-50 rounded border border-[#9f4d4d] bg-[#3a2323] px-3 py-2 text-[10px] text-[#ffb2b2]">{error}</div>}
+    {error&&<div role="alert" className="desktop-titlebar-error">{error}</div>}
   </header>;
 }
