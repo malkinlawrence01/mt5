@@ -268,3 +268,105 @@
 .desktop-chart-workspace .desktop-chart-caption{color:#46535d}
 .desktop-chart-workspace .bg-\[\#22282d\]{background:#fff!important;color:#27343e!important}
 .desktop-chart-workspace .text-\[\#d5b56c\]{color:#9a6a11!important}
+
+
+/* MT5-faithful terminal frame and native Android-style mobile navigation */
+.desktop-titlebar{height:30px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 8px;background:linear-gradient(#f4f6f7,#e5e9ec);border-bottom:1px solid #b7bec4;color:#222a30;font:12px Tahoma,Arial,sans-serif}
+.desktop-titlebar-left,.desktop-titlebar-right{display:flex;align-items:center;gap:9px;min-width:0}
+.desktop-app-icon{width:19px;height:19px;display:grid;place-items:center;border:1px solid #286a9d;border-radius:3px;background:linear-gradient(145deg,#2694d3,#165789);color:#fff;font-size:13px;font-weight:800}
+.desktop-titlebar-name{font-size:12px;font-weight:600;color:#252d34}
+.desktop-titlebar-user{max-width:260px;overflow:hidden;color:#56636d;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+.desktop-titlebar-role{color:#77838c;font-size:9px;letter-spacing:.05em}
+.desktop-titlebar-logout{height:22px;display:flex;align-items:center;gap:5px;padding:0 8px;border:1px solid #b9c2c9;border-radius:2px;background:#f9fafb;color:#3c4a53;font-size:10px}
+.desktop-titlebar-logout:hover{background:#eaf1f6}
+.desktop-titlebar-login{display:flex;align-items:center;gap:5px}
+.desktop-titlebar-login input{width:132px;height:22px;padding:0 6px;border:1px solid #b9c2c9;background:#fff;color:#25313a;font-size:10px;outline:none}
+.desktop-titlebar-login input:focus{border-color:#4385b4}
+.desktop-titlebar-login button{height:22px;padding:0 10px;border:1px solid #8ca9bd;background:#e8f1f8;color:#244d69;font-size:10px;font-weight:600}
+.desktop-titlebar-error{position:absolute;z-index:100;top:32px;right:8px;padding:6px 10px;border:1px solid #c98c8c;background:#fff1f1;color:#a33;font-size:10px}
+
+/* Desktop MT5 chart workspace: light Windows chrome around a dark price canvas */
+.desktop-chart-workspace>section{background:#101820;border-color:#43515b}
+.desktop-chart-workspace .toolbar-button{color:#c4d0d8;border-color:transparent}
+.desktop-chart-workspace .toolbar-button:hover{background:#2b3b46;border-color:#526a7a;color:#fff}
+.desktop-chart-workspace .toolbar-active{background:#314a5b;border-color:#63849a;color:#f0c568}
+.desktop-chart-workspace .border-slate-200{border-color:#46535d!important}
+.desktop-chart-workspace .text-\[\#8a9299\]{color:#9aa8b1!important}
+.desktop-chart-workspace .text-slate-500{color:#a1afb8!important}
+.desktop-chart-workspace .bg-white{background:#101820!important}
+.desktop-chart-workspace .text-slate-800{color:#dbe4e9!important}
+.desktop-chart-workspace .border-slate-300{border-color:#46535d!important}
+.desktop-chart-workspace .dropdown-item{color:#293741}
+.desktop-chart-workspace .relative>div{background:#f7f8f9}
+
+/* Mobile app bar, drawer and bottom tabs follow MetaTrader 5 Android navigation */
+.mt5-mobile-header{height:48px;min-height:48px;flex:none;display:flex;align-items:center;gap:10px;padding:0 10px;background:#fff;border-bottom:1px solid #dfe4e8;color:#18232c;box-shadow:0 1px 2px #00000008}
+.mt5-mobile-menu{width:36px;height:36px;flex:none;display:grid;place-items:center;color:#394852;border-radius:50%}
+.mt5-mobile-menu:active,.mt5-mobile-actions button:active{background:#edf2f5}
+.mt5-mobile-title{min-width:0;flex:1;color:#26333d;font-size:16px;font-weight:600}
+.mt5-mobile-actions{display:flex;align-items:center;gap:2px}
+.mt5-mobile-actions button{width:36px;height:36px;display:grid;place-items:center;color:#465660;border-radius:50%}
+.mt5-mobile-refresh{font-size:24px;line-height:1}
+.mt5-mobile-drawer-backdrop{position:fixed;inset:0;z-index:300;display:flex;background:#0006}
+.mt5-mobile-drawer{width:min(310px,86vw);height:100%;display:flex;flex-direction:column;gap:2px;padding:0 0 max(14px,env(safe-area-inset-bottom));background:#fff;box-shadow:4px 0 18px #0003;animation:mt5-drawer-in .16s ease-out}
+.mt5-mobile-drawer-account{min-height:116px;display:flex;align-items:flex-end;gap:12px;padding:18px 16px;background:#f1f5f8;border-bottom:1px solid #dce3e8}
+.mt5-mobile-drawer-avatar{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;background:#1479bf;color:#fff;font-size:17px;font-weight:700}
+.mt5-mobile-drawer-account>div:last-child{min-width:0;display:flex;flex-direction:column;gap:4px}
+.mt5-mobile-drawer-account strong{overflow:hidden;color:#26343e;font-size:13px;text-overflow:ellipsis;white-space:nowrap}
+.mt5-mobile-drawer-account small{overflow:hidden;color:#78858e;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+.mt5-mobile-account-picker{display:flex;flex-direction:column;gap:5px;margin:10px 14px;padding:8px 0;color:#77838d;font-size:10px}
+.mt5-mobile-account-picker select{height:36px;padding:0 8px;border:1px solid #cfd8df;background:#fff;color:#26343e;font-size:12px}
+.mt5-mobile-drawer>button{height:46px;display:flex;align-items:center;gap:13px;padding:0 18px;color:#35434d;text-align:left;font-size:13px}
+.mt5-mobile-drawer>button:active{background:#edf3f7}
+.mt5-mobile-drawer-divider{height:1px;margin:8px 15px;background:#e5e9ec}
+.mt5-mobile-drawer>.mt5-mobile-logout{color:#b4494e}
+.mobile-terminal{background:#fff;color:#1d2832;font-family:Roboto,Arial,Helvetica,sans-serif}
+.mobile-content{background:#fff}
+.mobile-screen{background:#fff}
+.mobile-screen-heading{display:none!important}
+.mobile-account-strip{display:none!important}
+.mobile-quote-columns{display:none!important}
+.mobile-quote-list{background:#fff}
+.mobile-quote-row{min-height:72px;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr) minmax(0,1fr);gap:6px;padding:8px 13px;border-bottom:1px solid #edf0f2;background:#fff}
+.mobile-quote-row:active{background:#f3f7fa}
+.mobile-quote-symbol{gap:4px}
+.mobile-quote-symbol strong{font-size:14px;font-weight:600;color:#202d36}
+.mobile-quote-symbol small{font-size:10px;color:#82909a}
+.mobile-quote-symbol em{font-size:10px;font-weight:500}
+.mobile-quote-bid,.mobile-quote-ask{display:flex;align-items:center;justify-content:flex-end;gap:3px;font-size:14px;font-weight:600;white-space:nowrap}
+.mobile-quote-bid{color:#d44850!important}
+.mobile-quote-ask{color:#176dc4!important}
+.mobile-quote-bid:before,.mobile-quote-ask:before{font-size:8px;font-weight:500;letter-spacing:.02em;opacity:.72}
+.mobile-quote-bid:before{content:'BID'}
+.mobile-quote-ask:before{content:'ASK'}
+.mobile-search{height:38px;flex:none;margin:9px 12px;padding:0 11px;border:1px solid #d4dde4;border-radius:3px;background:#fff;color:#17232c;font-size:13px}
+.mobile-bottom-nav{height:calc(58px + env(safe-area-inset-bottom));min-height:58px;grid-template-columns:repeat(5,minmax(0,1fr));padding:0 0 env(safe-area-inset-bottom);background:#fff;border-top:1px solid #dce2e7;box-shadow:0 -2px 6px #00000006}
+.mobile-bottom-nav button{min-width:0;gap:3px;color:#7c8790;font-size:10px}
+.mobile-bottom-nav button.active{color:#0b73c5;font-weight:600}
+.mobile-bottom-nav button.active svg{filter:none}
+.mobile-bottom-nav button svg{width:21px;height:21px}
+.mobile-chart-screen{background:#fff}
+.mobile-chart-screen .mobile-chart-quote{height:42px;grid-template-columns:1fr 1fr;padding:4px 8px;background:#fff;border-bottom:1px solid #e1e6ea}
+.mobile-chart-quote>span{font-size:9px}
+.mobile-chart-quote b{font-size:13px}
+.mobile-chart-screen>section{min-height:0;flex:1}
+.mobile-chart-toolbar{height:38px;min-height:38px;gap:3px;padding:3px 7px!important;overflow-x:auto;white-space:nowrap}
+.mobile-chart-toolbar select{flex:none}
+.mobile-chart-toolbar button{padding:4px 6px;font-size:10px}
+.mobile-balance-card{margin:8px 10px;padding:12px 9px;border:0;border-bottom:1px solid #e5eaee;border-radius:0;background:#fff}
+.mobile-section-label{padding:10px 12px 6px;color:#77848e;font-size:10px;letter-spacing:.04em}
+.mobile-position-card,.mobile-history-card{margin:0 10px 8px;padding:12px;border:1px solid #e2e7eb;border-radius:3px;box-shadow:none}
+.mobile-order-screen,.mobile-order-screen .mobile-form{background:#fff}
+.mobile-settings-card,.mobile-settings-list{border-radius:3px;box-shadow:none}
+.mobile-error-banner,.mobile-notice{flex:none}
+@keyframes mt5-drawer-in{from{transform:translateX(-14px);opacity:.8}to{transform:translateX(0);opacity:1}}
+
+@media(max-width:767px){
+  .mt5-mobile-header{padding-left:8px;padding-right:8px}
+  .mobile-terminal{height:100dvh}
+  .mobile-content{min-height:0}
+  .mobile-screen{min-height:0}
+  .mobile-chart-screen .mobile-chart-quote{height:40px}
+  .mobile-chart-toolbar button{padding-left:5px;padding-right:5px}
+  .mobile-position-actions button{min-height:34px}
+}
