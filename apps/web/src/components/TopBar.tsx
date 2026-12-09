@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { LogOut, Signal } from 'lucide-react';
+import { LogOut } from 'lucide-react';
 export default function TopBar() {
   const { user, isAuthenticated, login, logout } = useAuth();
   const [connecting, setConnecting] = useState(false);
