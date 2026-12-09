@@ -6,24 +6,28 @@ import {
 import { market, type Candle } from '@/lib/api';
 import { onMessage, subscribe, unsubscribe } from '@/lib/ws';
 
-type Timeframe = 'M1' | 'M5' | 'M15' | 'M30' | 'H1' | 'H4' | 'D1' | 'W1' | 'MN1';
+type Timeframe = 'M1'|'M2'|'M3'|'M4'|'M5'|'M6'|'M10'|'M12'|'M15'|'M20'|'M30'|'H1'|'H2'|'H3'|'H4'|'H6'|'H8'|'H12'|'D1'|'W1'|'MN1';
 type Tool = 'cursor' | 'horizontal' | 'trendline' | 'fibonacci';
 
-const TIMEFRAMES: Timeframe[] = ['M1', 'M5', 'M15', 'M30', 'H1', 'H4', 'D1', 'W1', 'MN1'];
-const SECONDS: Record<Timeframe, number> = { M1: 60, M5: 300, M15: 900, M30: 1800, H1: 3600, H4: 14400, D1: 86400, W1: 604800, MN1: 2592000 };
+const TIMEFRAMES: Timeframe[] = ['M1','M2','M3','M4','M5','M6','M10','M12','M15','M20','M30','H1','H2','H3','H4','H6','H8','H12','D1','W1','MN1'];
+const SECONDS: Record<Timeframe, number> = { M1:60,M2:120,M3:180,M4:240,M5:300,M6:360,M10:600,M12:720,M15:900,M20:1200,M30:1800,H1:3600,H2:7200,H3:10800,H4:14400,H6:21600,H8:28800,H12:43200,D1:86400,W1:604800,MN1:2592000 };
+function bucketStart(timestamp:number,timeframe:Timeframe):number {
+  if(timeframe==='MN1'){const date=new Date(timestamp*1000);return Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),1)/1000;}
+  if(timeframe==='W1'){const date=new Date(timestamp*1000);const day=(date.getUTCDay()+6)%7;date.setUTCDate(date.getUTCDate()-day);date.setUTCHours(0,0,0,0);return date.getTime()/1000;}
+  const seconds=SECONDS[timeframe];return Math.floor(timestamp/seconds)*seconds;
+}
 
-interface Props { symbol: string; }
+interface Props { symbol: string; mobile?: boolean; }
 
 function normalizeTime(value: number): number {
   return value > 10_000_000_000 ? Math.floor(value / 1000) : Math.floor(value);
 }
 
 function aggregateCandles(source: Candle[], timeframe: Timeframe) {
-  const seconds = SECONDS[timeframe];
   const rows = new Map<number, { time: UTCTimestamp; open: number; high: number; low: number; close: number; volume: number }>();
   source.forEach((candle) => {
     const timestamp = normalizeTime(candle.time);
-    const bucket = Math.floor(timestamp / seconds) * seconds;
+    const bucket = bucketStart(timestamp,timeframe);
     const row = rows.get(bucket);
     if (row) {
       row.high = Math.max(row.high, candle.high);
@@ -52,7 +56,7 @@ function movingAverage(data: ReturnType<typeof aggregateCandles>, period: number
   return result;
 }
 
-export default function Chart({ symbol }: Props) {
+export default function Chart({ symbol, mobile = false }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const candleRef = useRef<ISeriesApi<'Candlestick'> | null>(null);
@@ -104,11 +108,11 @@ export default function Chart({ symbol }: Props) {
     const chart = createChart(containerRef.current, {
       width: containerRef.current.clientWidth || 640,
       height: containerRef.current.clientHeight || 420,
-      layout: { background: { type: ColorType.Solid, color: '#101214' }, textColor: '#b9c0c8', fontFamily: 'Arial, sans-serif', fontSize: 11 },
-      grid: { vertLines: { color: '#202428' }, horzLines: { color: '#202428' } },
-      crosshair: { mode: CrosshairMode.Normal, vertLine: { color: '#737b84', style: LineStyle.Dashed, labelBackgroundColor: '#30363b' }, horzLine: { color: '#737b84', style: LineStyle.Dashed, labelBackgroundColor: '#30363b' } },
-      rightPriceScale: { borderColor: '#31373c', scaleMargins: { top: 0.08, bottom: 0.12 } },
-      timeScale: { borderColor: '#31373c', timeVisible: true, secondsVisible: false, rightOffset: 8, barSpacing: 8 },
+      layout: { background: { type: ColorType.Solid, color: '#ffffff' }, textColor: '#66727d', fontFamily: 'Arial, sans-serif', fontSize: mobile ? 10 : 11 },
+      grid: { vertLines: { color: '#edf0f2' }, horzLines: { color: '#edf0f2' } },
+      crosshair: { mode: CrosshairMode.Normal, vertLine: { color: '#8b98a5', style: LineStyle.Dashed, labelBackgroundColor: '#3d596f' }, horzLine: { color: '#8b98a5', style: LineStyle.Dashed, labelBackgroundColor: '#3d596f' } },
+      rightPriceScale: { borderColor: '#cbd2d8', scaleMargins: { top: 0.08, bottom: 0.12 } },
+      timeScale: { borderColor: '#cbd2d8', timeVisible: true, secondsVisible: false, rightOffset: 8, barSpacing: mobile ? 6 : 8 },
       handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: true },
       handleScale: { axisPressedMouseMove: true, mouseWheel: true, pinch: true },
     });
@@ -133,7 +137,7 @@ export default function Chart({ symbol }: Props) {
       candleRef.current = null;
       lineRef.current = null;
     };
-  }, []);
+  }, [mobile]);
 
   useEffect(() => {
     let cancelled = false;
@@ -174,7 +178,7 @@ export default function Chart({ symbol }: Props) {
       const ask = Number(message.ask ?? message.bid);
       setLastTick({ bid, ask });
       const time = Math.floor(Number(message.timestamp) / 1000);
-      const bucket = Math.floor(time / SECONDS[timeframe]) * SECONDS[timeframe];
+      const bucket = bucketStart(time,timeframe);
       const data = dataRef.current;
       const last = data[data.length - 1];
       const current = { time: bucket as UTCTimestamp, open: last && Number(last.time) === bucket ? last.open : bid, high: Math.max(last && Number(last.time) === bucket ? last.high : bid, bid), low: Math.min(last && Number(last.time) === bucket ? last.low : bid, bid), close: bid, volume: 1 };
@@ -225,47 +229,47 @@ export default function Chart({ symbol }: Props) {
   }, [tool]);
 
   return (
-    <section className="flex min-h-0 flex-1 flex-col bg-[#101214]">
-      <div className="flex min-h-9 flex-wrap items-center gap-1 border-b border-[#30363b] bg-[#1b1f22] px-2 py-1 text-[11px]">
-        <div className="mr-2 flex items-center gap-2 border-r border-[#363d42] pr-3">
-          <span className="font-semibold text-[#e6e9ec]">{symbol}</span>
-          <span className="text-[10px] text-[#8a9299]">Chart</span>
+    <section className={['flex min-h-0 flex-1 flex-col','bg-white text-slate-800'].join(' ')}>
+      <div className={['flex min-h-9 items-center gap-1 border-b px-2 py-1 text-[11px]',mobile?'mobile-chart-toolbar border-slate-200 bg-white':'flex-wrap border-[#c6cdd3] bg-[#edf0f2]'].join(' ')}>
+        <div className={['mr-2 flex shrink-0 items-center gap-2 border-r pr-3','border-slate-200'].join(' ')}>
+          <span className={'font-semibold text-slate-800'}>{symbol}</span>
+          {!mobile&&<span className="text-[10px] text-[#8a9299]">Chart</span>}
         </div>
         {TIMEFRAMES.map((tf) => (
-          <button key={tf} onClick={() => setTimeframe(tf)} className={['rounded px-1.5 py-1 font-semibold', timeframe === tf ? 'bg-[#d18b24] text-[#15191c]' : 'text-[#b4bcc4] hover:bg-[#30363b]'].join(' ')}>{tf}</button>
+          <button key={tf} onClick={() => setTimeframe(tf)} className={['shrink-0 rounded px-1.5 py-1 font-semibold', timeframe === tf ? 'bg-[#d9eaff] text-[#1264b1]' : 'text-slate-600 hover:bg-slate-100'].join(' ')}>{tf}</button>
         ))}
-        <span className="mx-1 h-4 border-l border-[#3b4248]" />
+        <span className="mx-1 h-4 shrink-0 border-l border-slate-200" />
         <button onClick={() => setChartType('candles')} title="Candlesticks" className={chartType === 'candles' ? 'toolbar-active' : 'toolbar-button'}>▥</button>
         <button onClick={() => setChartType('line')} title="Line chart" className={chartType === 'line' ? 'toolbar-active' : 'toolbar-button'}>⌁</button>
         <button onClick={() => setSma((v) => !v)} className={sma ? 'toolbar-active' : 'toolbar-button'} title="Simple moving average">SMA</button>
         <button onClick={() => setEma((v) => !v)} className={ema ? 'toolbar-active' : 'toolbar-button'} title="Exponential moving average">EMA</button>
-        <span className="mx-1 h-4 border-l border-[#3b4248]" />
+        <span className="mx-1 h-4 shrink-0 border-l border-slate-200" />
         <button onClick={() => setTool('cursor')} className={tool === 'cursor' ? 'toolbar-active' : 'toolbar-button'} title="Cursor">↖</button>
         <button onClick={() => { setTool('horizontal'); setMessage('Click the chart to place a horizontal line.'); }} className={tool === 'horizontal' ? 'toolbar-active' : 'toolbar-button'} title="Horizontal line">━</button>
         <button onClick={() => { setTool('trendline'); clickPointsRef.current = []; setMessage('Click two chart points to draw a trend line.'); }} className={tool === 'trendline' ? 'toolbar-active' : 'toolbar-button'} title="Trend line">／</button>
         <button onClick={() => { setTool('fibonacci'); clickPointsRef.current = []; setMessage('Click two chart points to add Fibonacci levels.'); }} className={tool === 'fibonacci' ? 'toolbar-active' : 'toolbar-button'} title="Fibonacci retracement">F</button>
         <div className="relative">
           <button onClick={() => setChartMenu((v) => !v)} className="toolbar-button" title="Chart options">⋯</button>
-          {chartMenu && <div className="absolute right-0 top-7 z-20 min-w-40 border border-[#40474d] bg-[#22282d] p-1 shadow-xl">
+          {chartMenu && <div className="absolute right-0 top-7 z-20 min-w-40 border border-slate-300 bg-white p-1 shadow-xl">
             <button onClick={() => { chartRef.current?.timeScale().fitContent(); setChartMenu(false); }} className="dropdown-item">Fit chart to screen</button>
             <button onClick={() => { chartRef.current?.timeScale().scrollToRealTime(); setChartMenu(false); }} className="dropdown-item">Scroll to latest price</button>
             <button onClick={() => { setSma(false); setEma(false); setChartMenu(false); }} className="dropdown-item">Remove indicators</button>
             <button onClick={() => { setTimeframe('M15'); setChartType('candles'); setChartMenu(false); }} className="dropdown-item">Reset chart view</button>
           </div>}
         </div>
-        <div className="ml-auto flex items-center gap-3 font-mono text-[10px]">
-          {lastTick && <><span className="text-[#26a69a]">B {lastTick.bid.toFixed(priceDigits)}</span><span className="text-[#ef5350]">A {lastTick.ask.toFixed(priceDigits)}</span></>}
-          <span className="text-[#7f8991]">{loading ? 'Loading…' : timeframe}</span>
+        <div className="ml-auto flex shrink-0 items-center gap-3 font-mono text-[10px]">
+          {lastTick && <><span className={mobile?'text-emerald-700':'text-[#26a69a]'}>B {lastTick.bid.toFixed(priceDigits)}</span><span className="text-rose-600">A {lastTick.ask.toFixed(priceDigits)}</span></>}
+          <span className="text-slate-500">{loading ? 'Loading…' : timeframe}</span>
         </div>
       </div>
-      {message && <div className="border-b border-[#30363b] bg-[#242a2f] px-3 py-1 text-[10px] text-[#d5b56c]">{message}</div>}
-      <div className="relative min-h-[250px] flex-1">
+      {message && <div className={['border-b px-3 py-1 text-[10px]',mobile?'border-slate-200 bg-blue-50 text-blue-800':'border-[#30363b] bg-[#242a2f] text-[#d5b56c]'].join(' ')}>{message}</div>}
+      <div className="relative min-h-[220px] flex-1">
         <div ref={containerRef} className="absolute inset-0" />
         {!loading && dataRef.current.length === 0 && <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-xs text-[#69737b]">Waiting for market data…</div>}
-        <div className="pointer-events-none absolute left-3 top-3 z-10 font-mono text-[10px] text-[#9ca7af]">{symbol} · {timeframe} · {chartType === 'candles' ? 'Candlesticks' : 'Line'}</div>
+        <div className={['pointer-events-none absolute left-3 top-3 z-10 font-mono text-[10px]','text-slate-500'].join(' ')}>{symbol} · {timeframe} · {chartType === 'candles' ? 'Candlesticks' : 'Line'}</div>
       </div>
-      <div className="flex h-6 items-center justify-between border-t border-[#30363b] bg-[#1a1f22] px-2 text-[9px] text-[#7f8991]">
-        <span>Drag to scroll · Wheel to zoom · Click chart to place active drawing</span>
+      <div className={['flex h-6 items-center justify-between border-t px-2 text-[9px]','border-slate-200 bg-white text-slate-500'].join(' ')}>
+        <span>{mobile?'Pinch to zoom · Drag to scroll':'Drag to scroll · Wheel to zoom · Click chart to place active drawing'}</span>
         <span>{lastTick ? 'Market feed active' : 'Waiting for tick'} · DEMO</span>
       </div>
     </section>

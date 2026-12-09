@@ -3,11 +3,11 @@ import { useAuth } from '@/context/AuthContext';
 import { market, type Instrument, type Tick } from '@/lib/api';
 import { onMessage, subscribe, unsubscribe } from '@/lib/ws';
 import { CandlestickChart, ChevronDown, ChevronRight, Compass, Search, Star } from 'lucide-react';
-interface Props { selectedSymbol?: string; onSelectSymbol?: (symbol: string) => void; }
+interface Props { selectedSymbol?: string; onSelectSymbol?: (symbol: string) => void; initialTab?: 'watch'|'navigator'; fixedTab?: boolean; }
 const GROUPS = [{ key: 'forex', label: 'Forex' }, { key: 'gold', label: 'Metals' }, { key: 'indices', label: 'Indices' }, { key: 'crypto', label: 'Crypto' }, { key: 'synthetic', label: 'Synthetic' }];
-export default function MarketWatch({ selectedSymbol, onSelectSymbol }: Props) {
+export default function MarketWatch({ selectedSymbol, onSelectSymbol, initialTab = 'watch', fixedTab = false }: Props) {
   const { token } = useAuth();
-  const [tab, setTab] = useState<'watch'|'navigator'>('watch');
+  const [tab, setTab] = useState<'watch'|'navigator'>(initialTab);
   const [instruments, setInstruments] = useState<Instrument[]>([]);
   const [ticks, setTicks] = useState<Record<string, Tick>>({});
   const [query, setQuery] = useState('');
@@ -40,10 +40,10 @@ export default function MarketWatch({ selectedSymbol, onSelectSymbol }: Props) {
   const format = (n:number|undefined,digits:number)=>n==null?'—':n.toFixed(digits);
   const toggleFavourite = (symbol:string) => setFavourites((prev)=>prev.includes(symbol)?prev.filter((v)=>v!==symbol):[...prev,symbol]);
   return <section className="flex h-full min-h-0 flex-col bg-[#1b2024] text-[#d9dfe3]">
-    <div className="flex h-8 items-center gap-1 border-b border-[#343b40] px-2">
+    {!fixedTab && <div className="flex h-8 items-center gap-1 border-b border-[#343b40] px-2">
       <button onClick={()=>setTab('watch')} className={tab==='watch'?'side-tab-active':'side-tab'}><CandlestickChart size={12}/> Market Watch</button>
       <button onClick={()=>setTab('navigator')} className={tab==='navigator'?'side-tab-active':'side-tab'}><Compass size={12}/> Navigator</button>
-    </div>
+    </div>}
     {tab==='watch'? <>
       <div className="flex items-center justify-between border-b border-[#30373c] px-3 py-2 text-[10px]"><span className="font-semibold uppercase tracking-widest text-[#aeb8c0]">Symbols</span><span className="text-[#79858e]">{instruments.length} symbols</span></div>
       <div className="mx-2 my-2 flex items-center gap-2 rounded border border-[#3b444b] bg-[#121619] px-2"><Search size={12} className="text-[#7e8b94]"/><input className="min-w-0 flex-1 bg-transparent py-1.5 text-[10px] outline-none placeholder:text-[#75818a]" placeholder="Find symbol" value={query} onChange={(e)=>setQuery(e.target.value)}/></div>
