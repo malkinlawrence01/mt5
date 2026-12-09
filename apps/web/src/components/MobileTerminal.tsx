@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { ChartCandlestick, Clock3, LogOut, Menu, MessageSquareText, Plus, Search, Settings, Wallet, X } from 'lucide-react';
+import { ChartCandlestick, Clock3, LogOut, Menu, MessageSquareText, MoreHorizontal, Plus, Search, Settings, Wallet, X, List } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { accounts, market, trading, type Account, type Deal, type Instrument, type Order, type Position, type Tick } from '@/lib/api';
 import { onMessage, subscribe, unsubscribe } from '@/lib/ws';
 import Chart from './Chart';
 
-type MobileTab = 'quotes'|'chart'|'trade'|'history'|'settings';
+type MobileTab = 'quotes'|'chart'|'trade'|'history'|'messages'|'settings';
 type Execution = 'market'|'buy_limit'|'sell_limit'|'buy_stop'|'sell_stop';
-const NAV: { id: MobileTab; label: string; Icon: typeof Activity }[] = [
-  {id:'quotes',label:'Quotes',Icon:Activity},{id:'chart',label:'Chart',Icon:ChartCandlestick},{id:'trade',label:'Trade',Icon:Wallet},{id:'history',label:'History',Icon:Clock3},{id:'settings',label:'Settings',Icon:Settings},
+const NAV: { id: MobileTab; label: string; Icon: typeof ChartCandlestick }[] = [
+  {id:'quotes',label:'Quotes',Icon:List},{id:'chart',label:'Charts',Icon:ChartCandlestick},{id:'trade',label:'Trade',Icon:Wallet},{id:'history',label:'History',Icon:Clock3},{id:'messages',label:'Messages',Icon:MessageSquareText},
 ];
 const formatMoney=(value:number,currency:string)=>new Intl.NumberFormat('en-US',{style:'currency',currency,minimumFractionDigits:2,maximumFractionDigits:2}).format(value||0);
 const formatTime=(value:number)=>value?new Date(value).toLocaleString(): '—';
