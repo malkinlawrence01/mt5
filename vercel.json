@@ -2,8 +2,8 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
   "installCommand": "pnpm install --frozen-lockfile",
-  "buildCommand": "pnpm --filter @mt5/shared build && pnpm --filter @mt5/db build && pnpm --filter @mt5/backend build && pnpm --filter @mt5/web build",
-  "outputDirectory": "apps/web/dist",
+  "buildCommand": "pnpm --filter @mt5/shared build && pnpm --filter @mt5/db build && pnpm --filter @mt5/backend build && pnpm --filter @mt5/web build && rm -rf dist && mkdir -p dist && cp -R apps/web/dist/. dist/",
+  "outputDirectory": "dist",
   "rewrites": [
     {
       "source": "/(.*)",
