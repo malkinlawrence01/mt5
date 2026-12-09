@@ -216,9 +216,9 @@ export default function MobileTerminal() {
         <div className="mobile-quote-columns"><span>Symbol</span><span>Bid</span><span>Ask</span></div>
         <div className="mobile-quote-list">
           {loading?<div className="mobile-empty">Loading symbols…</div>:visibleInstruments.map(item=>{
-            const tick=ticks[item.symbol];const bid=tick?.bid??item.lastBid;const ask=tick?.ask??item.lastAsk;const change=item.dailyChangePercent??0;
+            const tick=ticks[item.symbol];const bid=tick?.bid??item.lastBid;const ask=tick?.ask??item.lastAsk;const change=item.dailyChangePercent??0;const quoteTime=tick?.timestamp??item.lastUpdate;const quoteSpread=tick?.spread??item.spreadPoints;
             return <button key={item.symbol} className={['mobile-quote-row',quoteEditMode?'editing':''].join(' ')} onClick={()=>{if(quoteEditMode){setInstruments(current=>current.filter(row=>row.symbol!==item.symbol));}else{setSymbol(item.symbol);setTab('chart');}}}>
-              <div className="mobile-quote-symbol">{quoteEditMode&&<span className="mobile-quote-remove"><X size={13}/></span>}<strong>{item.symbol}</strong><small>{item.name}</small><em className={change>=0?'positive':'negative'}>{change>=0?'+':''}{change.toFixed(2)}%</em></div>
+              <div className={["mobile-quote-symbol",quoteEditMode?"editing":""] .join(" ")}>{quoteEditMode&&<span className="mobile-quote-remove"><X size={13}/></span>}<strong>{item.symbol}</strong><small>{item.name}</small><small>{quoteTime?new Date(quoteTime).toLocaleTimeString():"Waiting for quote"} · Spread {quoteSpread}</small><em className={change>=0?'positive':'negative'}>{change>=0?'+':''}{change.toFixed(2)}%</em></div>
               <b className="mobile-quote-bid">{bid==null?'—':bid.toFixed(item.digits)}</b><b className="mobile-quote-ask">{ask==null?'—':ask.toFixed(item.digits)}</b>
             </button>;
           })}
