@@ -211,7 +211,10 @@ export class PostgresDatabase implements IDatabase {
     if (!dsn) {
       throw new Error('DATABASE_URL is required when DB_DRIVER=postgres');
     }
-    this.pool = new Pool({ connectionString: dsn });
+    // Supabase session poolers commonly cap a project at 15 clients.
+    // Keep each backend instance below that ceiling during rolling deploys,
+    // leaving capacity for HTTP requests and the previous instance to drain.
+    this.pool = new Pool({ connectionString: dsn, max: 5, idleTimeoutMillis: 30_000, connectionTimeoutMillis: 5_000 });
   }
 
   // ============ lifecycle ============

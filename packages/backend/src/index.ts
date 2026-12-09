@@ -33,48 +33,83 @@ async function main() {
   // latest tick snapshot in memory (price source for trading engine)
   const tickSnapshot = new Map<string, Tick>();
 
+  // Coalesce high-frequency market ticks: keep only the newest pending tick
+  // per symbol while one serialized account/trade update is being processed.
+  // This prevents a backlog of stale prices and bounds database concurrency.
   let marketWork: Promise<void> = Promise.resolve();
+  let processingTicks = false;
   let shuttingDown = false;
+  const pendingTicks = new Map<string, Tick>();
+  let accountCache: Awaited<ReturnType<typeof db.listAllAccounts>>['data'] = [];
+  let accountCacheLoadedAt = 0;
+
+  const processMarketTick = async (tick: Tick) => {
+    if (Date.now() - accountCacheLoadedAt > 30_000) {
+      const result = await db.listAllAccounts({ page: 1, pageSize: 500 });
+      accountCache = result.data.filter((account) => account.status === 'active');
+      accountCacheLoadedAt = Date.now();
+    }
+
+    for (const listedAccount of accountCache) {
+      if (shuttingDown) return;
+      const openPositions = await db.getPositionsByAccount(listedAccount.id, { status: 'open', symbol: tick.symbol });
+      const pendingOrders = await db.getOrdersByAccount(listedAccount.id, { status: 'pending', symbol: tick.symbol });
+      if (!openPositions.length && !pendingOrders.length) continue;
+
+      const engine = new TradingEngine({ db, price: priceProvider, account: listedAccount, instruments: instrumentMap });
+      await engine.checkPendingActivations(tick);
+      await engine.checkStopLevels(tick);
+
+      const remainingPositions = await db.getPositionsByAccount(listedAccount.id, { status: 'open', symbol: tick.symbol });
+      const instrument = instrumentMap.get(tick.symbol);
+      if (instrument) {
+        for (const position of remainingPositions) {
+          const currentPrice = position.direction === 'buy' ? tick.bid : tick.ask;
+          const profit = floatingPL(position, currentPrice, instrument);
+          await db.updatePosition(position.id, { currentPrice, profit, updatedAt: Date.now() } as any);
+        }
+      }
+
+      const freshAccount = await db.getAccount(listedAccount.id);
+      if (!freshAccount) continue;
+      const allOpenPositions = await db.getPositionsByAccount(listedAccount.id, { status: 'open' });
+      const snapshot = calculateAccount(freshAccount, allOpenPositions, instrumentMap, 1);
+      await db.upsertAccountSnapshot({ id: freshAccount.id, ...snapshot, updatedAt: Date.now() } as any);
+      wsServer.publishAccount(freshAccount.userId, { id: freshAccount.id, ...snapshot, balance: freshAccount.balance, credit: freshAccount.credit });
+    }
+  };
+
+  const drainMarketTicks = async () => {
+    if (processingTicks || shuttingDown) return;
+    processingTicks = true;
+    marketWork = (async () => {
+      try {
+        while (pendingTicks.size > 0 && !shuttingDown) {
+          const next = pendingTicks.entries().next().value as [string, Tick] | undefined;
+          if (!next) break;
+          pendingTicks.delete(next[0]);
+          try {
+            await processMarketTick(next[1]);
+          } catch (error) {
+            console.error('[market] account/trade tick processing failed:', error);
+          }
+        }
+      } finally {
+        processingTicks = false;
+        if (pendingTicks.size > 0 && !shuttingDown) void drainMarketTicks();
+      }
+    })();
+    await marketWork;
+  };
+
   const marketEngine = new MarketEngine({
     db,
     onTick: (tick: Tick) => {
       if (shuttingDown) return;
       tickSnapshot.set(tick.symbol, tick);
       wsServer.publishTick(tick);
-      // Serialize financial mutations so concurrent symbol ticks cannot race
-      // pending orders, margin checks, or position closes.
-      marketWork = marketWork.then(async () => {
-        const accountPage = await db.listAllAccounts({ limit: 1000 });
-        for (const listedAccount of accountPage.data) {
-          if (listedAccount.status !== 'active') continue;
-          const openPositions = await db.getPositionsByAccount(listedAccount.id, { status: 'open', symbol: tick.symbol });
-          const pendingOrders = await db.getOrdersByAccount(listedAccount.id, { status: 'pending', symbol: tick.symbol });
-          if (!openPositions.length && !pendingOrders.length) continue;
-
-          const engine = new TradingEngine({ db, price: priceProvider, account: listedAccount, instruments: instrumentMap });
-          await engine.checkPendingActivations(tick);
-          await engine.checkStopLevels(tick);
-
-          const remainingPositions = await db.getPositionsByAccount(listedAccount.id, { status: 'open', symbol: tick.symbol });
-          const instrument = instrumentMap.get(tick.symbol);
-          if (instrument) {
-            for (const position of remainingPositions) {
-              const currentPrice = position.direction === 'buy' ? tick.bid : tick.ask;
-              const profit = floatingPL(position, currentPrice, instrument);
-              await db.updatePosition(position.id, { currentPrice, profit, updatedAt: Date.now() } as any);
-            }
-          }
-
-          const freshAccount = await db.getAccount(listedAccount.id);
-          if (!freshAccount) continue;
-          const allOpenPositions = await db.getPositionsByAccount(listedAccount.id, { status: 'open' });
-          const snapshot = calculateAccount(freshAccount, allOpenPositions, instrumentMap, 1);
-          await db.upsertAccountSnapshot({ id: freshAccount.id, ...snapshot, updatedAt: Date.now() } as any);
-          wsServer.publishAccount(freshAccount.userId, { id: freshAccount.id, ...snapshot, balance: freshAccount.balance, credit: freshAccount.credit });
-        }
-      }).catch((error) => {
-        console.error('[market] account/trade tick processing failed:', error);
-      });
+      pendingTicks.set(tick.symbol, tick);
+      if (!processingTicks) void drainMarketTicks();
     },
     onCandle: (candle: Candle) => {
       wsServer.publishCandle(candle);
