@@ -3,51 +3,40 @@
 @tailwind utilities;
 
 @layer base {
-  :root {
-    --mt5-dark: #0a0a0b;
-    --mt5-panel: #171718;
-    --mt5-panel2: #1f1f20;
-    --mt5-border: #3a3a3c;
-    --mt5-text: #e6e6e6;
-    --mt5-muted: #8a8a8f;
-    --mt5-accent: #ff9d00;
-    --mt5-buy: #17b07a;
-    --mt5-sell: #e5484d;
-  }
-  html, body, #root {
-    height: 100%;
-    background: var(--mt5-dark);
-    color: var(--mt5-text);
-    font-family: Inter, system-ui, sans-serif;
-  }
-  body { margin: 0; }
-  * { box-sizing: border-box; }
-  .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
-  .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
-  .scrollbar-thin::-webkit-scrollbar-thumb { background: #3a3a3c; border-radius: 3px; }
-  .scrollbar-thin::-webkit-scrollbar-thumb:hover { background: #555557; }
+  :root { color-scheme: dark; --mt5-dark:#171c20; --mt5-panel:#20262b; --mt5-panel2:#252c31; --mt5-border:#3b444b; --mt5-text:#e1e6e9; --mt5-muted:#8b969e; --mt5-accent:#d39a38; --mt5-buy:#168b77; --mt5-sell:#c94d50; }
+  html,body,#root { height:100%; width:100%; margin:0; background:var(--mt5-dark); color:var(--mt5-text); font-family:Arial,Helvetica,sans-serif; }
+  * { box-sizing:border-box; }
+  body { overflow:hidden; }
+  button,input,select { font:inherit; }
+  button { cursor:pointer; }
+  button:disabled { cursor:not-allowed; }
+  ::selection { background:#71552d; color:#fff; }
+  .scrollbar-thin { scrollbar-width:thin; scrollbar-color:#424c53 transparent; }
+  .scrollbar-thin::-webkit-scrollbar { width:7px; height:7px; }
+  .scrollbar-thin::-webkit-scrollbar-track { background:transparent; }
+  .scrollbar-thin::-webkit-scrollbar-thumb { background:#424c53; border-radius:4px; }
 }
-
 @layer components {
-  .mt5-panel {
-    background: var(--mt5-panel);
-    border: 1px solid var(--mt5-border);
-  }
-  .mt5-panel2 {
-    background: var(--mt5-panel2);
-    border: 1px solid var(--mt5-border);
-  }
-  .mt5-header {
-    border-bottom: 1px solid var(--mt5-border);
-  }
-  .mt5-tab-active {
-    border-bottom: 2px solid var(--mt5-accent);
-    color: var(--mt5-accent);
-  }
-  .btn-buy { background: var(--mt5-buy); color: #000; }
-  .btn-buy:hover { background: #14c18a; }
-  .btn-sell { background: var(--mt5-sell); color: #fff; }
-  .btn-sell:hover { background: #f05358; }
-  .text-buy { color: var(--mt5-buy); }
-  .text-sell { color: var(--mt5-sell); }
+  .toolbar-button { display:inline-flex; align-items:center; justify-content:center; min-width:25px; height:25px; padding:3px 5px; border:1px solid transparent; border-radius:2px; color:#abb5bc; font-size:11px; }
+  .toolbar-button:hover { background:#343d43; border-color:#4a555d; color:#fff; }
+  .toolbar-active { display:inline-flex; align-items:center; justify-content:center; min-width:25px; height:25px; padding:3px 5px; border:1px solid #6d5834; border-radius:2px; background:#453722; color:#e5b354; font-size:11px; }
+  .dropdown-item { display:block; width:100%; padding:6px 10px; color:#d2d9de; font-size:10px; text-align:left; }
+  .dropdown-item:hover { background:#3c464d; }
+  .terminal-input { min-width:0; border:1px solid #48535a; border-radius:2px; background:#12171a; color:#e1e6e9; padding:5px 7px; font-size:10px; outline:none; }
+  .terminal-input:focus { border-color:#d19a3d; }
+  .terminal-input:disabled { cursor:not-allowed; opacity:.55; }
+  .side-tab,.side-tab-active { display:inline-flex; align-items:center; gap:5px; height:28px; padding:0 7px; color:#95a1a9; font-size:9px; }
+  .side-tab:hover { color:#e2e7ea; }
+  .side-tab-active { border-bottom:2px solid #d39a38; color:#e5b353; }
+  .tree-row { padding:5px 7px; border-radius:2px; color:#c3cdd3; font-size:10px; }
+  .tree-row:hover { background:#30383e; }
+  .toolbox-tab,.toolbox-tab-active { display:inline-flex; height:28px; align-items:center; gap:5px; padding:0 9px; color:#94a0a8; font-size:9px; }
+  .toolbox-tab:hover { color:#edf0f2; }
+  .toolbox-tab-active { border-bottom:2px solid #d39a38; color:#e2b45d; }
+  .btn-buy { background:var(--mt5-buy); color:#fff; }
+  .btn-sell { background:var(--mt5-sell); color:#fff; }
+}
+@media(max-width:1023px) {
+  body { overflow:hidden; }
+  .terminal-input { min-height:28px; }
 }

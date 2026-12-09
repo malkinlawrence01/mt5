@@ -1,110 +1,64 @@
-/**
- * Market Watch: the list of tradable symbols with live bid/ask prices.
- * Prices arrive over WebSocket and are also polled via REST on mount.
- */
-
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { market, type Instrument, type Tick } from '@/lib/api';
-import { subscribe, unsubscribe, onMessage } from '@/lib/ws';
-
-export default function MarketWatch() {
+import { onMessage, subscribe, unsubscribe } from '@/lib/ws';
+import { CandlestickChart, ChevronDown, ChevronRight, Compass, Search, Star } from 'lucide-react';
+interface Props { selectedSymbol?: string; onSelectSymbol?: (symbol: string) => void; }
+const GROUPS = [{ key: 'forex', label: 'Forex' }, { key: 'gold', label: 'Metals' }, { key: 'indices', label: 'Indices' }, { key: 'crypto', label: 'Crypto' }, { key: 'synthetic', label: 'Synthetic' }];
+export default function MarketWatch({ selectedSymbol, onSelectSymbol }: Props) {
   const { token } = useAuth();
+  const [tab, setTab] = useState<'watch'|'navigator'>('watch');
   const [instruments, setInstruments] = useState<Instrument[]>([]);
   const [ticks, setTicks] = useState<Record<string, Tick>>({});
-  const [loaded, setLoaded] = useState(false);
-
+  const [query, setQuery] = useState('');
+  const [favourites, setFavourites] = useState<string[]>([]);
+  const [collapsed, setCollapsed] = useState<string[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   useEffect(() => {
     if (!token) return;
     let cancelled = false;
-    market.instruments().then(({ instruments }: { instruments: Instrument[] }) => {
-      if (!cancelled) {
-        setInstruments(instruments);
-        setLoaded(true);
-      }
-    }).catch(() => {
-      if (!cancelled) setLoaded(true);
-    });
+    market.instruments().then(({ instruments: rows }) => { if (!cancelled) { setInstruments(rows.filter((i)=>i.isVisible)); setLoading(false); } })
+      .catch((err)=>{ if (!cancelled) { setError(err.message); setLoading(false); } });
     return () => { cancelled = true; };
   }, [token]);
-
   useEffect(() => {
     if (!token) return;
-    const unsub = onMessage((message: any) => {
-      if (message.type === 'tick') {
-        setTicks((prev) => ({ ...prev, [message.symbol]: message }));
-      }
+    const unsubscribeHandler = onMessage((message: any) => {
+      if (message.type === 'tick' && message.symbol) setTicks((prev)=>({...prev,[message.symbol]:message}));
     });
-    return () => { unsub(); };
+    return unsubscribeHandler;
   }, [token]);
-
   useEffect(() => {
-    if (!loaded || instruments.length === 0) return;
-    const symbols = instruments.map((i) => i.symbol);
+    if (!instruments.length) return;
+    const symbols = instruments.map((i)=>i.symbol);
     subscribe(symbols);
     return () => unsubscribe(symbols);
-  }, [loaded, instruments, token]);
-
-  const fmtPrice = (v: number | undefined, digits: number) =>
-    v == null ? '--' : v.toFixed(digits);
-
-  const changeColor = (v: number | undefined) => {
-    if (v == null) return 'text-[#8a8a8f]';
-    return v > 0 ? 'text-[#17b07a]' : v < 0 ? 'text-[#e5484d]' : 'text-[#8a8a8f]';
-  };
-
-  const changeSign = (v: number | undefined) => {
-    if (v == null) return '';
-    return v >= 0 ? '+' : '';
-  };
-
-  return (
-    <div className="flex flex-col h-full border-r border-[#3a3a3c] bg-[#0a0a0b]">
-      <div className="px-3 py-2 border-b border-[#3a3a3c] flex items-center justify-between">
-        <h2 className="text-[11px] font-semibold text-[#e6e6e6] uppercase tracking-wider">Market Watch</h2>
-        <span className="text-[10px] text-[#8a8a8f]">{instruments.length} symbols</span>
-      </div>
-      {!loaded ? (
-        <div className="px-3 py-8 text-[11px] text-[#8a8a8f] text-center">Loading instruments…</div>
-      ) : (
-        <div className="flex-1 overflow-y-auto scrollbar-thin">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="text-[10px] text-[#8a8a8f] border-b border-[#3a3a3c]">
-                <th className="px-3 py-1 font-medium">Symbol</th>
-                <th className="px-3 py-1 font-medium text-right">Bid</th>
-                <th className="px-3 py-1 font-medium text-right">Ask</th>
-                <th className="px-3 py-1 font-medium text-right">Spread</th>
-                <th className="px-3 py-1 font-medium text-right">Change</th>
-              </tr>
-            </thead>
-            <tbody className="text-xs">
-              {instruments.map((inst) => {
-                const tick = ticks[inst.symbol];
-                const bid = fmtPrice(tick?.bid, inst.digits);
-                const ask = fmtPrice(tick?.ask, inst.digits);
-                const change = tick ? (tick.bid - (inst.lastBid ?? tick.bid)) : 0;
-                return (
-                  <tr
-                    key={inst.symbol}
-                    className="border-b border-[#3a3a3c]/50 hover:bg-[#171718]/60 transition group cursor-pointer"
-                  >
-                    <td className="px-3 py-2 font-medium text-[#e6e6e6]">{inst.symbol}</td>
-                    <td className="px-3 py-2 text-right font-mono">{bid}</td>
-                    <td className="px-3 py-2 text-right font-mono">{ask}</td>
-                    <td className="px-3 py-2 text-right text-[#8a8a8f]">
-                      {tick ? (tick.spread / Math.pow(10, inst.digits)).toFixed(inst.digits) : '--'}
-                    </td>
-                    <td className={`px-3 py-2 text-right font-mono ${changeColor(change)}`}>
-                      {changeSign(change)}{change.toFixed(inst.digits)}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
+  }, [instruments]);
+  const toggleGroup = (key: string) => setCollapsed((current)=>current.includes(key)?current.filter((v)=>v!==key):[...current,key]);
+  const visibleGroups = useMemo(()=>GROUPS.map((group)=>({...group, rows:instruments.filter((i)=>i.category===group.key && (i.symbol.toLowerCase().includes(query.toLowerCase()) || i.name.toLowerCase().includes(query.toLowerCase())))})).filter((g)=>g.rows.length),[instruments,query]);
+  const format = (n:number|undefined,digits:number)=>n==null?'—':n.toFixed(digits);
+  const toggleFavourite = (symbol:string) => setFavourites((prev)=>prev.includes(symbol)?prev.filter((v)=>v!==symbol):[...prev,symbol]);
+  return <section className="flex h-full min-h-0 flex-col bg-[#1b2024] text-[#d9dfe3]">
+    <div className="flex h-8 items-center gap-1 border-b border-[#343b40] px-2">
+      <button onClick={()=>setTab('watch')} className={tab==='watch'?'side-tab-active':'side-tab'}><CandlestickChart size={12}/> Market Watch</button>
+      <button onClick={()=>setTab('navigator')} className={tab==='navigator'?'side-tab-active':'side-tab'}><Compass size={12}/> Navigator</button>
     </div>
-  );
+    {tab==='watch'? <>
+      <div className="flex items-center justify-between border-b border-[#30373c] px-3 py-2 text-[10px]"><span className="font-semibold uppercase tracking-widest text-[#aeb8c0]">Symbols</span><span className="text-[#79858e]">{instruments.length} symbols</span></div>
+      <div className="mx-2 my-2 flex items-center gap-2 rounded border border-[#3b444b] bg-[#121619] px-2"><Search size={12} className="text-[#7e8b94]"/><input className="min-w-0 flex-1 bg-transparent py-1.5 text-[10px] outline-none placeholder:text-[#75818a]" placeholder="Find symbol" value={query} onChange={(e)=>setQuery(e.target.value)}/></div>
+      {loading ? <div className="p-4 text-center text-[10px] text-[#8a969e]">Loading symbols…</div> : error ? <div className="p-3 text-[10px] text-[#ef8585]">{error}</div> : <div className="min-h-0 flex-1 overflow-auto scrollbar-thin">
+        <table className="w-full border-collapse text-[10px]">
+          <thead className="sticky top-0 z-10 bg-[#20262b] text-[#94a0a8]"><tr><th className="px-2 py-1 text-left font-medium">Symbol</th><th className="px-1 py-1 text-right font-medium">Bid</th><th className="px-1 py-1 text-right font-medium">Ask</th><th className="px-2 py-1 text-right font-medium">!</th></tr></thead>
+          <tbody>{visibleGroups.map((group)=><Fragment key={group.key}><tr className="cursor-pointer bg-[#262d32] text-[#c7d0d6]" onClick={()=>toggleGroup(group.key)}><td colSpan={4} className="px-2 py-1"><span className="inline-flex items-center gap-1">{collapsed.includes(group.key)?<ChevronRight size={11}/>:<ChevronDown size={11}/>} {group.label}</span></td></tr>{!collapsed.includes(group.key)&&group.rows.map((item)=>{const tick=ticks[item.symbol];const selected=item.symbol===selectedSymbol;return <tr key={item.symbol} onClick={()=>onSelectSymbol?.(item.symbol)} className={['cursor-pointer border-b border-[#30383d]/60 hover:bg-[#303940]',selected?'bg-[#3b4248]':''].join(' ')}><td className="px-2 py-1.5 font-semibold">{item.symbol}</td><td className={['px-1 py-1.5 text-right font-mono',tick?'text-[#cbd7dc]':'text-[#72808a]'].join(' ')}>{format(tick?.bid,item.digits)}</td><td className="px-1 py-1.5 text-right font-mono">{format(tick?.ask,item.digits)}</td><td className="px-2 py-1 text-right"><button aria-label={favourites.includes(item.symbol)?'Remove favourite':'Add favourite'} onClick={(e)=>{e.stopPropagation();toggleFavourite(item.symbol);}} className={favourites.includes(item.symbol)?'text-[#e3b341]':'text-[#56616a] hover:text-[#e3b341]'}><Star size={11} fill={favourites.includes(item.symbol)?'currentColor':'none'}/></button></td></tr>})}</Fragment>)}</tbody>
+        </table>
+      </div>}
+      <div className="flex h-6 items-center justify-between border-t border-[#30373c] px-2 text-[9px] text-[#7b8790]"><span>Right-click · Symbols</span><span>Market Watch</span></div>
+    </> : <div className="min-h-0 flex-1 overflow-auto p-2 text-[11px]">
+      <div className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-[#83909a]">Accounts</div><div className="tree-row">▾ <span className="text-[#d3a24d]">Demo Account</span></div>
+      <div className="tree-row pl-6">▸ Accounts</div><div className="tree-row pl-6">▸ Indicators</div><div className="tree-row pl-6">▸ Expert Advisors</div><div className="tree-row pl-6">▸ Scripts</div>
+      <div className="mb-2 mt-5 text-[10px] font-semibold uppercase tracking-widest text-[#83909a]">Market</div>{GROUPS.map((group)=><div key={group.key} className="tree-row cursor-pointer" onClick={()=>setQuery(group.key)}>▸ {group.label}</div>)}
+      <p className="mt-4 border-t border-[#333b40] pt-3 text-[9px] leading-relaxed text-[#75818a]">Navigator shortcuts · Drag indicators and symbols to the chart when supported by the connected terminal.</p>
+    </div>}
+  </section>;
 }

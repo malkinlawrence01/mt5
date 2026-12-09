@@ -334,6 +334,35 @@ export class PostgresDatabase implements IDatabase {
         await client.query('INSERT INTO _schema_migrations (version, applied_at) VALUES ($1, $2)', [version, NOW()]);
         applied += 1;
       }
+
+      // Application timestamps are Unix milliseconds. PostgreSQL INTEGER is
+      // signed 32-bit and overflows for modern epoch-millisecond values.
+      // Widen the existing timestamp columns on deployed databases as well as
+      // fresh ones; this is idempotent and leaves numeric instrument fields alone.
+      const timestampColumns = [
+        ['users', 'created_at'], ['users', 'updated_at'],
+        ['profiles', 'created_at'], ['profiles', 'updated_at'],
+        ['demo_accounts', 'created_at'], ['demo_accounts', 'updated_at'], ['demo_accounts', 'last_trade_at'],
+        ['instruments', 'last_update'], ['instruments', 'created_at'], ['instruments', 'updated_at'],
+        ['market_providers', 'created_at'], ['market_providers', 'updated_at'],
+        ['market_quotes', 'timestamp'], ['candles', 'time'], ['candles', 'created_at'],
+        ['orders', 'expiry'], ['orders', 'created_at'], ['orders', 'updated_at'], ['orders', 'activated_at'], ['orders', 'closed_at'],
+        ['positions', 'opened_at'], ['positions', 'updated_at'], ['positions', 'closed_at'],
+        ['deals', 'opened_at'], ['deals', 'closed_at'],
+        ['account_ledger', 'created_at'], ['trade_history', 'opened_at'], ['trade_history', 'closed_at'],
+        ['account_settings', 'updated_at'], ['notifications', 'created_at'], ['admin_audit_logs', 'created_at'],
+      ] as const;
+      for (const [table, column] of timestampColumns) {
+        const typeResult = await client.query(
+          'SELECT data_type FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = $1 AND column_name = $2',
+          [table, column],
+        );
+        const dataType = typeResult.rows[0]?.data_type;
+        if (dataType && dataType !== 'bigint') {
+          await client.query(`ALTER TABLE "${table}" ALTER COLUMN "${column}" TYPE BIGINT USING "${column}"::bigint`);
+        }
+      }
+
       await client.query('COMMIT');
     } catch (e) {
       await client.query('ROLLBACK').catch(() => {});

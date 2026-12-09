@@ -1,87 +1,55 @@
 /**
- * WebSocket client for real-time market ticks and account updates.
- *
- * Connects to ws://localhost:4001/ws, authenticates with the access token,
- * subscribes to symbols, and delivers { type: 'tick' | 'account' | 'position' | 'order' }
- * messages to registered subscribers.
+ * Authenticated WebSocket client. In production the socket is derived from
+ * VITE_API_BASE so the Vercel UI connects to the Render API, not itself.
  */
-
 const WS_URL = (() => {
-  const envUrl = import.meta.env.VITE_WS_URL;
-  if (envUrl) return envUrl;
-  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-  const host = window.location.host;
-  return `${protocol}//${host}/ws`;
+  const explicit = import.meta.env.VITE_WS_URL;
+  if (explicit) return explicit;
+  const apiBase = import.meta.env.VITE_API_BASE ?? '';
+  const base = new URL(apiBase || window.location.origin, window.location.origin);
+  base.protocol = base.protocol === 'https:' ? 'wss:' : 'ws:';
+  base.pathname = '/ws';
+  base.search = '';
+  base.hash = '';
+  return base.toString();
 })();
-
 type Handler = (message: any) => void;
 const handlers = new Set<Handler>();
 let ws: WebSocket | null = null;
 let token = '';
 let subscribed = new Set<string>();
-let connecting = false;
 let reconnectTimer: number | null = null;
-
-export function onMessage(handler: Handler) {
-  handlers.add(handler);
-  return () => handlers.delete(handler);
-}
-
-export function setAuthToken(t: string) {
-  token = t;
-  if (ws && ws.readyState === WebSocket.OPEN) {
-    ws.send(JSON.stringify({ type: 'auth', token: t }));
-  }
-}
-
+let manuallyClosed = false;
+export function onMessage(handler: Handler) { handlers.add(handler); return () => handlers.delete(handler); }
+function send(payload: unknown) { if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(payload)); }
+export function setAuthToken(value: string) { token = value; if (ws?.readyState === WebSocket.OPEN) send({ type: 'auth', token }); }
 export function subscribe(symbols: string[]) {
-  symbols.forEach((s) => subscribed.add(s));
-  if (ws && ws.readyState === WebSocket.OPEN) {
-    ws.send(JSON.stringify({ type: 'subscribe', symbols: Array.from(subscribed) }));
-  }
+  symbols.forEach((symbol) => subscribed.add(symbol));
+  send({ type: 'subscribe', symbols: Array.from(subscribed) });
 }
-
 export function unsubscribe(symbols: string[]) {
-  symbols.forEach((s) => subscribed.delete(s));
-  if (ws && ws.readyState === WebSocket.OPEN) {
-    ws.send(JSON.stringify({ type: 'unsubscribe', symbols }));
-  }
+  symbols.forEach((symbol) => subscribed.delete(symbol));
+  send({ type: 'unsubscribe', symbols });
 }
-
-function broadcast(message: any) {
-  handlers.forEach((h) => h(message));
-}
-
 function connect() {
-  if (connecting || (ws && ws.readyState === WebSocket.OPEN)) return;
-  connecting = true;
-  ws = new WebSocket(WS_URL);
+  if (manuallyClosed || !token || (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING))) return;
+  try { ws = new WebSocket(WS_URL); } catch { scheduleReconnect(); return; }
   ws.onopen = () => {
-    connecting = false;
-    ws!.send(JSON.stringify({ type: 'auth', token }));
-    if (subscribed.size) {
-      ws!.send(JSON.stringify({ type: 'subscribe', symbols: Array.from(subscribed) }));
-    }
+    send({ type: 'auth', token });
+    if (subscribed.size) send({ type: 'subscribe', symbols: Array.from(subscribed) });
   };
   ws.onmessage = (event) => {
-    try { broadcast(JSON.parse(event.data)); } catch { /* ignore malformed */ }
+    try { const message = JSON.parse(event.data); handlers.forEach((handler) => handler(message)); } catch { /* ignore malformed data */ }
   };
-  ws.onclose = () => {
-    connecting = false;
-    ws = null;
-    if (token) reconnectTimer = window.setTimeout(connect, 2000);
-  };
-  ws.onerror = () => {
-    ws?.close();
-  };
+  ws.onclose = () => { ws = null; scheduleReconnect(); };
+  ws.onerror = () => { ws?.close(); };
 }
-
-export function connectWS() {
-  connect();
+function scheduleReconnect() {
+  if (!manuallyClosed && token && reconnectTimer === null) reconnectTimer = window.setTimeout(() => { reconnectTimer = null; connect(); }, 2500);
 }
-
+export function connectWS() { manuallyClosed = false; connect(); }
 export function disconnectWS() {
-  if (reconnectTimer) { window.clearTimeout(reconnectTimer); reconnectTimer = null; }
-  ws?.close();
-  ws = null;
+  manuallyClosed = true;
+  if (reconnectTimer !== null) { window.clearTimeout(reconnectTimer); reconnectTimer = null; }
+  ws?.close(); ws = null;
 }

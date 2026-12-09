@@ -12,11 +12,13 @@ import { createApp } from './app.js';
 import { createWebSocketServer } from './ws.js';
 import { MarketEngine, NotConfiguredAdapter } from './market.js';
 import { seed } from './seeder.js';
+import { calculateAccount, floatingPL } from './calc.js';
+import { TradingEngine } from './trading.js';
 import type { Database as IDatabase } from '@mt5/db';
 import type { Tick, Instrument, Candle } from '@mt5/shared';
 
 const PORT = Number(process.env.PORT || 4000);
-const WS_PORT = Number(process.env.WS_PORT || 4001);
+// HTTP and WebSocket share the same HTTP server and PORT.
 
 async function main() {
   const db: IDatabase = createDatabase();
@@ -31,11 +33,46 @@ async function main() {
   // latest tick snapshot in memory (price source for trading engine)
   const tickSnapshot = new Map<string, Tick>();
 
+  let marketWork: Promise<void> = Promise.resolve();
   const marketEngine = new MarketEngine({
     db,
     onTick: (tick: Tick) => {
       tickSnapshot.set(tick.symbol, tick);
       wsServer.publishTick(tick);
+      // Serialize financial mutations so concurrent symbol ticks cannot race
+      // pending orders, margin checks, or position closes.
+      marketWork = marketWork.then(async () => {
+        const accountPage = await db.listAllAccounts({ limit: 1000 });
+        for (const listedAccount of accountPage.data) {
+          if (listedAccount.status !== 'active') continue;
+          const openPositions = await db.getPositionsByAccount(listedAccount.id, { status: 'open', symbol: tick.symbol });
+          const pendingOrders = await db.getOrdersByAccount(listedAccount.id, { status: 'pending', symbol: tick.symbol });
+          if (!openPositions.length && !pendingOrders.length) continue;
+
+          const engine = new TradingEngine({ db, price: priceProvider, account: listedAccount, instruments: instrumentMap });
+          await engine.checkPendingActivations(tick);
+          await engine.checkStopLevels(tick);
+
+          const remainingPositions = await db.getPositionsByAccount(listedAccount.id, { status: 'open', symbol: tick.symbol });
+          const instrument = instrumentMap.get(tick.symbol);
+          if (instrument) {
+            for (const position of remainingPositions) {
+              const currentPrice = position.direction === 'buy' ? tick.bid : tick.ask;
+              const profit = floatingPL(position, currentPrice, instrument);
+              await db.updatePosition(position.id, { currentPrice, profit, updatedAt: Date.now() } as any);
+            }
+          }
+
+          const freshAccount = await db.getAccount(listedAccount.id);
+          if (!freshAccount) continue;
+          const allOpenPositions = await db.getPositionsByAccount(listedAccount.id, { status: 'open' });
+          const snapshot = calculateAccount(freshAccount, allOpenPositions, instrumentMap, 1);
+          await db.upsertAccountSnapshot({ id: freshAccount.id, ...snapshot, updatedAt: Date.now() } as any);
+          wsServer.publishAccount(freshAccount.userId, { id: freshAccount.id, ...snapshot, balance: freshAccount.balance, credit: freshAccount.credit });
+        }
+      }).catch((error) => {
+        console.error('[market] account/trade tick processing failed:', error);
+      });
     },
     onCandle: (candle: Candle) => {
       wsServer.publishCandle(candle);
@@ -62,25 +99,8 @@ async function main() {
   // eslint-disable-next-line no-console
   console.log(`[market] engine started with ${instruments.length} instruments`);
 
-  // periodic account/position broadcast (equity, floating PL) to all clients
-  setInterval(async () => {
-    // refresh prices into positions then broadcast account snapshots for active accounts
-    // lightweight: re-snapshot each account with current tick prices
-    try {
-      const accounts = await db.listAllAccounts({ limit: 1000 });
-      if (accounts) {
-        for (const acc of accounts.data) {
-          if (acc.status !== 'active') continue;
-          const positions = await db.getPositionsByAccount(acc.id, { status: 'open' });
-          const { calculateAccount } = await import('./calc.js');
-          const snapshot = calculateAccount(acc, positions, instrumentMap, 1);
-          wsServer.publishAccount(acc.userId, { id: acc.id, ...snapshot, balance: acc.balance });
-        }
-      }
-    } catch {
-      // ignore broadcast errors
-    }
-  }, 2000);
+  // Account equity, position P/L, Stop Loss / Take Profit and pending-order
+  // activation are driven from the serialized market tick handler above.
 
   // stop hooks
   process.on('SIGTERM', async () => {

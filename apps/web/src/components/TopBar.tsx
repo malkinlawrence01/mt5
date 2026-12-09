@@ -1,86 +1,36 @@
-/**
- * Top bar: platform title, connection/auth status, current user, logout.
- */
-
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { accounts } from '@/lib/api';
-import { LogOut } from 'lucide-react';
-
+import { LogOut, Signal } from 'lucide-react';
 export default function TopBar() {
   const { user, isAuthenticated, login, logout } = useAuth();
   const [connecting, setConnecting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-
-  useEffect(() => {
-    accounts.list().catch(() => undefined); // connection check
-  }, []);
-
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setConnecting(true);
-    setError(null);
-    try {
-      await login(email, password);
-    } catch (err: any) {
-      setError(err.message);
-    } finally {
-      setConnecting(false);
-    }
+  const handleLogin = async (event: React.FormEvent) => {
+    event.preventDefault(); setConnecting(true); setError('');
+    const result = await login(email.trim(), password);
+    if (!result.ok) setError(result.error || 'Sign in failed');
+    else { setEmail(''); setPassword(''); }
+    setConnecting(false);
   };
-
-  return (
-    <header className="mt5-header bg-[#0a0a0b] border-b border-[#3a3a3c]">
-      <div className="flex items-center justify-between px-4 py-2">
-        <div className="flex items-center gap-3">
-          <div className="w-2 h-2 rounded-full bg-[#17b07a] animate-pulse" />
-          <span className="font-bold text-xs tracking-widest text-[#e6e6e6] uppercase">
-            MT5 Demo Simulator
-          </span>
-          <span className="text-[10px] text-[#8a8a8f] border border-[#3a3a3c] px-1.5 rounded">
-            DEMO
-          </span>
-        </div>
-
-        <div className="flex items-center gap-2">
-          {isAuthenticated ? (
-            <>
-              <div className="hidden md:flex items-center gap-2 px-3 py-1.5 bg-[#171718] border border-[#3a3a3c] rounded text-[11px] text-[#e6e6e6]">
-                <span className="text-[#8a8a8f]">User:</span> <span className="font-medium">{user?.email}</span>
-                <span className="text-[#8a8a8f]">·</span>
-                <span className="text-[#ff9d00] uppercase">{user?.role}</span>
-              </div>
-              <button
-                onClick={() => logout()}
-                className="flex items-center gap-1 px-3 py-1.5 text-xs text-[#e6e6e6] hover:text-[#ff9d00] transition"
-              >
-                <LogOut className="w-3 h-3" /> Logout
-              </button>
-            </>
-          ) : (
-            <form onSubmit={handleLogin} className="flex items-center gap-2 w-full md:w-72">
-              <input
-                className="flex-1 px-2 py-1.5 bg-[#171718] border border-[#3a3a3c] rounded text-xs text-[#e6e6e6] placeholder-[#8a8a8f] focus:outline-none focus:ring-1 focus:ring-[#ff9d00]"
-                placeholder="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-              <input
-                type="password"
-                className="flex-1 px-2 py-1.5 bg-[#171718] border border-[#3a3a3c] rounded text-xs text-[#e6e6e6] placeholder-[#8a8a8f] focus:outline-none focus:ring-1 focus:ring-[#ff9d00]"
-                placeholder="password" value={password} onChange={(e) => setPassword(e.target.value)} />
-              <button
-                disabled={connecting}
-                className="px-3 py-1.5 bg-[#ff9d00] text-[#000] text-xs font-semibold rounded hover:bg-[#e88a00] disabled:opacity-50 transition"
-              >
-                {connecting ? 'Signing in…' : 'Sign in'}
-              </button>
-              {error && (
-                <span className="text-[10px] text-[#e5484d]">{error}</span>
-              )}
-            </form>
-          )}
-        </div>
-      </div>
-    </header>
-  );
+  return <header className="flex min-h-11 items-center justify-between gap-2 border-b border-[#343a40] bg-[#202428] px-3 text-[#e4e8eb]">
+    <div className="flex items-center gap-2 whitespace-nowrap">
+      <div className="flex h-7 w-7 items-center justify-center rounded bg-[#c88720] text-sm font-black text-[#16191c]">M</div>
+      <div className="leading-tight"><div className="text-[12px] font-bold tracking-wide">MetaTrader 5</div><div className="text-[9px] text-[#8a959e]">CLASSIC TERMINAL · DEMO SERVER</div></div>
+      <span className="ml-1 rounded border border-[#5d6870] px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-[#d8a64d]">DEMO</span>
+    </div>
+    <div className="flex min-w-0 items-center gap-2">
+      {isAuthenticated ? <>
+        <div className="hidden items-center gap-2 text-[10px] text-[#aab3ba] md:flex"><span className="max-w-44 truncate">{user?.email}</span><span className="text-[#d6a34b]">{user?.role?.toUpperCase()}</span></div>
+        <span className="hidden items-center gap-1 text-[9px] text-[#8fa69d] sm:flex"><Signal size={12}/> Demo server</span>
+        <button onClick={logout} className="flex items-center gap-1 rounded border border-[#41484e] px-2 py-1 text-[10px] hover:bg-[#343b41]"><LogOut size={12}/> Logout</button>
+      </> : <form onSubmit={handleLogin} className="flex items-center gap-1.5">
+        <input aria-label="Email" autoComplete="username" className="w-28 rounded border border-[#495159] bg-[#15191c] px-2 py-1.5 text-[10px] outline-none focus:border-[#d39a38] sm:w-36" placeholder="Email" value={email} onChange={(e)=>setEmail(e.target.value)}/>
+        <input aria-label="Password" type="password" autoComplete="current-password" className="w-24 rounded border border-[#495159] bg-[#15191c] px-2 py-1.5 text-[10px] outline-none focus:border-[#d39a38] sm:w-32" placeholder="Password" value={password} onChange={(e)=>setPassword(e.target.value)}/>
+        <button disabled={connecting} className="rounded bg-[#c98d2f] px-3 py-1.5 text-[10px] font-bold text-[#15191c] hover:bg-[#e3a93d] disabled:opacity-50">{connecting?'Signing in…':'Sign in'}</button>
+      </form>}
+    </div>
+    {error && <div role="alert" className="absolute right-3 top-12 z-50 rounded border border-[#9f4d4d] bg-[#3a2323] px-3 py-2 text-[10px] text-[#ffb2b2]">{error}</div>}
+  </header>;
 }

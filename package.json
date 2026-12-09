@@ -1,8 +1,8 @@
 {
   "name": "mt5-demo-simulator",
   "private": true,
-  "description": "Independent MT5-style demo trading platform",
-  "version": "1.0.0",
+  "description": "Independent MT5-style demo trading terminal",
+  "version": "1.0.1",
   "author": "MT5 Demo Simulator",
   "license": "MIT",
   "packageManager": "pnpm@12.14.0",
@@ -10,19 +10,17 @@
     "node": ">=20"
   },
   "scripts": {
-    "dev": "pnpm --filter web dev --filter backend dev",
-    "dev:web": "pnpm --filter web dev",
-    "dev:backend": "pnpm --filter backend dev",
-    "build": "pnpm --filter web build --filter backend build",
-    "test": "pnpm --filter shared test --filter backend test --filter web test",
-    "test:unit": "pnpm --filter backend test --filter shared test",
-    "lint": "pnpm --filter web lint --filter backend lint",
-    "typecheck": "pnpm --filter web typecheck --filter backend typecheck --filter shared typecheck",
-    "migrate:create": "pnpm --filter db migrate:create",
-    "migrate:up": "pnpm --filter db migrate:up",
-    "migrate:down": "pnpm --filter db migrate:down",
-    "db:studio": "echo 'Use Supabase Studio or local Postgres UI'",
-    "postinstall": "pnpm --filter web exec playwright install --with-deps 2>/dev/null || true"
+    "dev": "pnpm --filter @mt5/shared build && pnpm --filter @mt5/db build && pnpm --parallel --filter @mt5/web --filter @mt5/backend dev",
+    "dev:web": "pnpm --filter @mt5/web dev",
+    "dev:backend": "pnpm --filter @mt5/shared build && pnpm --filter @mt5/db build && pnpm --filter @mt5/backend dev",
+    "build": "pnpm --filter @mt5/shared build && pnpm --filter @mt5/db build && pnpm --filter @mt5/backend build && pnpm --filter @mt5/web build",
+    "test": "pnpm --filter @mt5/shared build && pnpm --filter @mt5/db test && pnpm --filter @mt5/backend test && pnpm --filter @mt5/web test",
+    "test:unit": "pnpm --filter @mt5/shared build && pnpm --filter @mt5/db test",
+    "lint": "pnpm --filter @mt5/web lint && pnpm --filter @mt5/backend typecheck",
+    "typecheck": "pnpm --filter @mt5/shared build && pnpm --filter @mt5/db build && pnpm --filter @mt5/backend typecheck && pnpm --filter @mt5/web typecheck",
+    "migrate:create": "pnpm --filter @mt5/db migrate:create",
+    "migrate:up": "pnpm --filter @mt5/db migrate:up",
+    "migrate:down": "pnpm --filter @mt5/db migrate:down"
   },
   "devDependencies": {
     "typescript": "^5.6.0"

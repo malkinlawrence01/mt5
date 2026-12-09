@@ -57,7 +57,6 @@ apps/web/           React + Vite frontend (deployed separately on Vercel)
 | `DEMO_EMAIL` | No | `trader@mt5demo.local` | Seed demo user email |
 | `DEMO_PASSWORD` | No | `<strong-password>` | Seed demo user password |
 | `PORT` | No (Render sets `$PORT`) | `4000` | HTTP/WebSocket port |
-| `WS_PORT` | No (set to `$PORT`) | `4000` | WebSocket port (same as HTTP) |
 | `NODE_ENV` | No | `production` | Enables JWT fallback warnings |
 
 **Security:** `JWT_SECRET` and `JWT_REFRESH_SECRET` must be strong random values in production. The backend warns and continues if the development fallback is detected, but you must set real secrets.
@@ -66,8 +65,8 @@ apps/web/           React + Vite frontend (deployed separately on Vercel)
 
 | Variable | Required | Example | Description |
 |----------|----------|---------|-------------|
-| `VITE_API_BASE` | Yes | `https://mt5-backend.onrender.com` | Backend HTTP base URL (no trailing slash) |
-| `VITE_WS_URL` | No | `wss://mt5-backend.onrender.com/ws` | WebSocket URL (auto-derived from `window.location` if omitted) |
+| `VITE_API_BASE` | Yes | `https://mt5-backend-kyyq.onrender.com` | Backend HTTP base URL (no trailing slash and no `/api` suffix) |
+| `VITE_WS_URL` | No | `wss://mt5-backend-kyyq.onrender.com/ws` | WebSocket URL (auto-derived from `VITE_API_BASE` if omitted) |
 
 ## Render Configuration
 
@@ -77,8 +76,8 @@ Create a **Web Service** on Render with these settings:
 |---------|-------|
 | Runtime | Node |
 | Root directory | `/` (monorepo root) or `packages/backend` if deploying standalone |
-| Build command | `cd packages/backend && pnpm install && npx tsc` |
-| Start command | `cd packages/backend && node dist/index.js` |
+| Build command | `pnpm install --frozen-lockfile && pnpm --filter @mt5/shared build && pnpm --filter @mt5/db build && pnpm --filter @mt5/backend build` |
+| Start command | `node packages/backend/dist/index.js` |
 | Port | `$PORT` (auto-assigned by Render) |
 | Health check path | `/health` |
 
@@ -93,7 +92,7 @@ Option 1 (deploy entire monorepo) is simpler. The build command above works from
 
 ## Migrations
 
-The backend runs migrations automatically on startup via `db.runMigrations()`. All 13 migration SQL files are compatible with both SQLite and PostgreSQL. No manual migration step is required.
+The backend runs migrations automatically on startup via `db.runMigrations()`. All 13 migration SQL files are compatible with both SQLite and PostgreSQL. The PostgreSQL adapter also widens legacy timestamp columns to BIGINT because the application stores Unix milliseconds, which do not fit PostgreSQL's 32-bit INTEGER. No manual migration step is required.
 
 Migration files:
 - `001_create_users.sql` — users (auth identities)
@@ -132,7 +131,7 @@ cd packages/backend && npx tsx watch src/index.ts
 ```
 
 Backend: `http://localhost:4000`  
-WebSocket: `ws://localhost:4001/ws`
+WebSocket: `ws://localhost:4000/ws`
 
 ### With PostgreSQL (Supabase)
 

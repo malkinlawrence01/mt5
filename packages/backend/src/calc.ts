@@ -194,7 +194,8 @@ export function calculateAccount(
   totalFloatingPL = roundCurrency(totalFloatingPL);
   usedMargin = roundCurrency(usedMargin);
 
-  const equity = roundCurrency(balance + realisedPL + totalFloatingPL);
+  // Realised P/L is already reflected in the running balance after each close.
+  const equity = roundCurrency(balance + account.credit + totalFloatingPL);
   const freeMargin = roundCurrency(equity - usedMargin);
   const marginLevel = usedMargin > 0 ? roundTo((equity / usedMargin) * 100, 2) : null;
 
