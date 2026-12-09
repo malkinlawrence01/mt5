@@ -742,9 +742,11 @@ export class PostgresDatabase implements IDatabase {
   }
 
   async getPositionsByAccount(accountId: string, filters?: { status?: string; symbol?: string }): Promise<Position[]> {
-    let sql = 'SELECT * FROM positions WHERE account_id = $1'; const params: unknown[] = [accountId];
-    if (filters?.status) { sql += ' AND status = ?'; params.push(filters.status); }
-    if (filters?.symbol) { sql += ' AND symbol = ?'; params.push(filters.symbol); }
+    let sql = 'SELECT * FROM positions WHERE account_id = $1';
+    const params: unknown[] = [accountId];
+    let paramIndex = 2;
+    if (filters?.status) { sql += ` AND status = ${paramIndex}`; params.push(filters.status); paramIndex += 1; }
+    if (filters?.symbol) { sql += ` AND symbol = ${paramIndex}`; params.push(filters.symbol); }
     sql += ' ORDER BY opened_at DESC';
     const rows = await this.getRows(sql, params);
     return rows.map((r) => toPosition(r)!);
